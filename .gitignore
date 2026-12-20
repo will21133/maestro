@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+# 采样库很大且各有授权，不放进仓库，用 `maestro fetch` 下载
+samples/
+# 渲染输出
+out/
+*_out/

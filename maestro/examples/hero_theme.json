@@ -1,0 +1,97 @@
+{
+  "title": "Ashen Crown — Main Theme",
+  "tempo": 92,
+  "time_signature": "4/4",
+  "key": "D minor",
+  "seed": 7,
+  "emotion": "heroic",
+  "form": ["intro", "A", "B", "outro"],
+  "sections": {
+    "intro": { "emotion": "mysterious", "dynamic": "pp" },
+    "A":     { "emotion": "heroic", "dynamic": "mf" },
+    "B":     { "emotion": { "preset": "epic", "intensity": 1.0 }, "dynamic": "f" },
+    "outro": { "emotion": { "preset": "romantic", "intensity": 0.8 }, "dynamic": "mp", "rit": true }
+  },
+  "tracks": [
+    {
+      "name": "Harp", "instrument": "harp", "pan": -0.45, "volume": 1.0,
+      "parts": {
+        "intro": "(D3/e A3 D4 F4 A4 F4 D4 A3) | (Bb2/e F3 Bb3 D4 F4 D4 Bb3 F3) | (G2/e D3 G3 Bb3 D4 Bb3 G3 D3) | (A2/e E3 A3 C#4 E4 C#4 A3 E3)",
+        "A": "!p (D3/e A3 D4 A3)x2 | (Bb2/e F3 Bb3 F3)x2 | (F2/e C3 F3 C3)x2 | (C3/e G3 C4 G3)x2 | (D3/e A3 D4 A3)x2 | (Bb2/e F3 Bb3 F3)x2 | (G2/e D3 G3 D3)x2 | (A2/e E3 A3 E3)x2",
+        "outro": "r/w | r/w | r/w | D3/e A3 D4 F4 A4/h*"
+      }
+    },
+    {
+      "name": "Strings", "instrument": "strings", "pan": 0.1, "volume": 0.5,
+      "parts": {
+        "intro": "!pp !cresc [D3 A3 D4]/w | [D3 Bb3 D4]/w | [D3 G3 Bb3 D4]/w | !mf [C#3 E3 A3 C#4]/w",
+        "A": "[D3 A3 D4 F4]/w | [Bb2 F3 D4 F4]/w | [F3 C4 F4 A4]/w | [C3 G3 C4 E4]/w | [D3 A3 D4 F4]/w | [Bb2 F3 D4 F4]/w | [G2 D3 Bb3 D4]/w | !cresc [A2 E3 A3 C#4]/w",
+        "B": "!f [Bb2 F3 D4 F4]/h> [Bb2 F3 D4 F4]/h | [F3 C4 F4 A4]/h> [F3 C4 F4 A4]/h | [C3 G3 C4 E4]/h> [C3 G3 C4 E4]/h | [D3 A3 D4 F4]/h> [D3 A3 D4 F4]/h | !ff [Bb2 F3 D4 F4]/h> [Bb2 F3 D4 F4]/h | [F3 C4 F4 A4]/h> [F3 C4 F4 A4]/h | [G2 D3 Bb3 D4]/h> [G2 D3 Bb3 D4]/h | [A2 E3 A3 C#4]/h> [A2 E3 A3 C#4]/h",
+        "outro": "!mp [D3 A3 D4 F4]/w | [Bb2 F3 D4 F4]/w | !dim [G2 D3 Bb3 D4]/h [A2 E3 A3 C#4]/h | !pp [D3 A3 D4 F4]/w*"
+      }
+    },
+    {
+      "name": "Cello", "instrument": "cello", "pan": 0.3, "volume": 0.7,
+      "parts": {
+        "A": "D3/h A2/h | Bb2/h F2/h | F2/h C3/h | C3/h G2/h | D3/h A2/h | Bb2/h F2/h | G2/h D3/h | A2/h E2/h",
+        "B": "(Bb2/e' F3' Bb2' F3')x2 | (F2/e' C3' F2' C3')x2 | (C3/e' G3' C3' G3')x2 | (D3/e' A3' D3' A3')x2 | (Bb2/e' F3' Bb2' F3')x2 | (F2/e' C3' F2' C3')x2 | (G2/e' D3' G2' D3')x2 | (A2/e' E3' A2' E3')x2"
+      }
+    },
+    {
+      "name": "Contrabass", "instrument": "contrabass", "pan": 0.35, "volume": 0.85,
+      "parts": {
+        "intro": "!pp D2/w | Bb1/w | G1/w | A1/w",
+        "A": "D2/w | Bb1/w | F2/w | C2/w | D2/w | Bb1/w | G1/w | A1/w",
+        "B": "Bb1/w> | F1/w> | C2/w> | D2/w> | Bb1/w> | F1/w> | G1/w> | A1/w>",
+        "outro": "D2/w | Bb1/w | G1/h A1/h | D2/w*"
+      }
+    },
+    {
+      "name": "French Horn", "instrument": "french_horn", "pan": -0.25, "volume": 1.0,
+      "parts": {
+        "A": "!mf D4/q. A4/e A4/h | Bb4/q A4/q G4/q F4/q | A4/h. F4/q | G4/q. F4/e E4/q C4/q | D4/q. A4/e D5/h | D5/q C5/e Bb4/e A4/q G4/q | Bb4/q. A4/e G4/q Bb4/q | !cresc A4/w",
+        "B": { "copy": "Trumpet", "transpose": -12 },
+        "outro": "!mp D5/h A4/h | Bb4/h. A4/q | G4/h E4/h | !p D4/w*"
+      }
+    },
+    {
+      "name": "Trumpet", "instrument": "trumpet", "pan": 0.15, "volume": 1.0,
+      "parts": {
+        "B": "!f F5/q. D5/e Bb4/q D5/q | C5/h. A4/q | G4/q C5/q E5/q G5/q | F5/h. E5/e D5/e | !ff D5/q. F5/e Bb5/h> | A5/q G5/e F5/e C5/h | Bb4/q D5/q G5/q. F5/e | A4/q C#5/q E5/h>"
+      }
+    },
+    {
+      "name": "Flute", "instrument": "flute", "pan": -0.15, "volume": 0.6,
+      "parts": {
+        "A": "r/w | r/w | r/w | r/w | !mp A5/h F5/h | F5/h. D5/q | D5/h G5/h | E5/w"
+      }
+    },
+    {
+      "name": "Choir", "instrument": "choir", "pan": 0.0, "volume": 0.55,
+      "parts": {
+        "B": "!mf [D4 F4 Bb4]/w | [C4 F4 A4]/w | [C4 E4 G4]/w | [D4 F4 A4]/w | !f [D4 F4 Bb4]/w | [C4 F4 A4]/w | [D4 G4 Bb4]/w | [C#4 E4 A4]/w"
+      }
+    },
+    {
+      "name": "Timpani", "instrument": "timpani", "pan": -0.1, "volume": 0.8,
+      "parts": {
+        "intro": "!pp D2/q r/q r/h | r/w | r/w | !cresc (A2/s)x8 A2/q> !f A2/q>",
+        "B": "D2/q> r/q r/h | r/w | r/w | r/w | D2/q> r/q r/h | r/w | r/w | (A2/s)x8 A2/q> A2/q>",
+        "outro": "r/w | r/w | r/h A2/h | !p D2/w*"
+      }
+    },
+    {
+      "name": "Taiko", "instrument": "taiko", "pan": 0.0, "volume": 0.5,
+      "parts": {
+        "B": "(D2/q> r/e D2/e D2/q> D2/e D2/e |)x7 (D2/s)x8 D2/q^ D2/q^"
+      }
+    },
+    {
+      "name": "Cymbals", "instrument": "drums", "program": 48, "pan": 0.0, "volume": 0.55,
+      "parts": {
+        "B": "crash/w | r/w | r/w | r/w | [crash kick]/w | r/w | r/w | r/w",
+        "outro": "r/w | r/w | r/w | !p ride/w*"
+      }
+    }
+  ]
+}

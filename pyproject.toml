@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maestro-gamemusic"
+version = "0.1.0"
+description = "AI 作曲工具：JSON 乐谱 → 带情感的真人化演奏 → 真实乐器采样渲染 → 混音 / MIDI / 五线谱，附带 MCP 服务器"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.20"]
+keywords = ["music", "game music", "mcp", "llm", "soundfont", "midi", "musicxml", "humanize"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Sound Synthesis",
+]
+
+[project.scripts]
+maestro = "maestro.cli:main"
+
+[tool.setuptools]
+packages = ["maestro"]
+
+[tool.setuptools.package-data]
+maestro = ["AI_GUIDE.md", "examples/*.json"]
