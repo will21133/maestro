@@ -202,13 +202,13 @@ In short: choose an audio generator if you want a finished recording with a sing
 
 **Do I need to know music theory?** No. You describe the scene and the assistant writes the score. If you do know it, you can write or correct the score yourself.
 
-**Which AI models work?** Any client that supports MCP. Without MCP, give the model [the guide](maestro/AI_GUIDE.md), let it write the JSON and paste that into the app.
+**Which AI models work?** Any client that supports local MCP servers. Without MCP, give the model [the guide](maestro/AI_GUIDE.md), let it write the JSON and paste that into the app.
 
-**How long does a render take?** The five examples, about one minute each, need roughly 5 to 12 seconds of processor time per take on an Apple silicon Mac.
+**How long does a render take?** The five examples, about one minute each, need roughly 5 to 15 seconds of processor time per take on an Apple silicon Mac.
 
 **Where are my files?** In `Music/Maestro` in your home folder, one folder per render. Change it with the environment variable `MAESTRO_OUTPUT`. Sample libraries are stored in your user data folder, or where `MAESTRO_SAMPLES` points.
 
-**How do I close the app?** Press **Quit** in the page. It also stops by itself about 15 minutes after the page was closed.
+**How do I close the app?** Press **Quit** in the page. The Mac and Windows app also stops by itself about 15 minutes after the page was closed. If you started `maestro app` in a terminal, press Ctrl+C there.
 
 **Can I get Chinese messages?** Yes. The language follows your system. `MAESTRO_LANG=zh` or `MAESTRO_LANG=en` sets it, and the app has a switch.
 
