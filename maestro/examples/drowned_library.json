@@ -37,7 +37,7 @@
       }
     },
     {
-      "name": "Cello", "instrument": "cello", "pan": 0.25, "volume": 0.85,
+      "name": "Cello", "instrument": "cello", "pan": 0.25, "volume": 0.55,
       "parts": {
         "B": "!mf C3/h. F3/q | Ab3/h F3/h | Eb3/q. F3/e Ab3/q C4/q | !cresc B3/w"
       }

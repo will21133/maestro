@@ -53,7 +53,7 @@
       }
     },
     {
-      "name": "Chimes", "instrument": "glockenspiel", "pan": 0.45, "volume": 0.3,
+      "name": "Chimes", "instrument": "glockenspiel", "pan": 0.45, "volume": 1.0,
       "parts": {
         "intro": "r/w | r/h r/q A6/q",
         "coda": "r/w | r/h D7/h*"

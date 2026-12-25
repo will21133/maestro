@@ -66,7 +66,7 @@
       }
     },
     {
-      "name": "Percussion", "instrument": "drums", "volume": 0.35,
+      "name": "Percussion", "instrument": "drums", "volume": 0.9,
       "parts": {
         "A2": "!p (tamb/q shaker/q shaker/q |)x8"
       }
