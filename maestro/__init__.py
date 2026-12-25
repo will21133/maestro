@@ -1,3 +1,3 @@
-"""Maestro：给 AI 用的游戏配乐工具。写谱 → 真人化演奏 → 真实采样渲染 → 混音 → 五线谱。"""
+"""Maestro: turn a JSON score written by an LLM into humanised, mixed game music."""
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

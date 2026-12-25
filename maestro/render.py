@@ -1,4 +1,4 @@
-"""把演奏渲染成声音并混音：选音源 → 逐音渲染 → 声像 → 混响 → 母带。"""
+"""Turns a performance into sound: choose the source, render every note, pan, reverb, master."""
 from __future__ import annotations
 
 import glob
@@ -7,11 +7,12 @@ import os
 import numpy as np
 
 from . import synth
+from .i18n import T
 from .sf2 import SF2Instrument, SoundFont, highpass, lowpass
-from .wavlib import WavFolderInstrument
+from .wavlib import WavFolderInstrument, write_wav
 
 SR = 44100
-PRE = 0.25     # 开头留白（秒），给倚音和提前的音
+PRE = 0.25     # silence at the start (seconds), room for grace notes and early entries
 
 REVERB_FAMILY = {"drums": 0.55, "drums_pitched": 0.8, "bass": 0.5, "keys": 0.9, "strings": 1.15,
                  "choir": 1.3, "brass": 1.0, "woodwind": 1.0, "pluck": 1.0, "mallet": 1.1,
@@ -19,26 +20,38 @@ REVERB_FAMILY = {"drums": 0.55, "drums_pitched": 0.8, "bass": 0.5, "keys": 0.9, 
 DRUM_PAN = {42: 0.3, 44: 0.3, 46: 0.3, 49: -0.35, 57: 0.4, 51: 0.35, 50: -0.25, 48: -0.1,
             47: 0.05, 45: 0.15, 43: 0.3, 41: 0.35, 54: 0.4, 56: -0.3}
 
+
+class Cancelled(Exception):
+    """The user stopped the render."""
+
+
 def find_default_soundfont():
-    from .sources import samples_dir
-    for d in [samples_dir()]:
-        files = sorted(glob.glob(os.path.join(d, "**", "*.sf2"), recursive=True),
-                       key=lambda p: -os.path.getsize(p))
-        if files:
-            return files[0]
-    return None
+    """The largest installed General MIDI SoundFont. Single-instrument libraries only count if alone."""
+    from .paths import samples_dir
+    files = sorted(glob.glob(os.path.join(glob.escape(samples_dir()), "**", "*.sf2"), recursive=True),
+                   key=lambda p: (-os.path.getsize(p), p))
+    usable = []
+    for path in files:
+        try:
+            sf = SoundFont.open(path)
+        except (ValueError, OSError):
+            continue
+        if sum(1 for bank, _ in sf.presets if bank == 0) >= 100:
+            return path
+        usable.append(path)
+    return usable[0] if usable else None
 
 
 class Backend:
     def __init__(self, track, default_sf, sr):
-        self.track = track
-        self.kind = "synth"
-        self.desc = f"内置合成（{track.info['model']}）"
-        self.inst = None
-        self.sr = sr
+        self.track, self.sr = track, sr
+        self.kind, self.inst = "synth", None
+        self.desc = T(f"built-in synth ({track.info['model']})", f"内置合成（{track.info['model']}）")
         if track.sample_dir:
             self.inst = WavFolderInstrument(track.sample_dir)
-            self.kind, self.desc = "wav", f"WAV 采样库 {track.sample_dir}（{len(self.inst.samples)} 个采样）"
+            self.kind = "wav"
+            self.desc = T(f"WAV samples {self.inst.name} ({len(self.inst.samples)} files)",
+                          f"WAV 采样 {self.inst.name}（{len(self.inst.samples)} 个文件）")
             return
         sf_path = track.soundfont or default_sf
         if sf_path and track.soundfont != "none":
@@ -48,15 +61,14 @@ class Backend:
                 prog = track.program if track.program is not None else track.info["program"]
                 self.inst = SF2Instrument(sf, bank, prog)
                 self.kind = "sf2"
-                self.desc = f"SoundFont {os.path.basename(sf_path)} → {self.inst.name}"
-            except (KeyError, ValueError) as e:
-                self.desc += f"（SoundFont 不可用：{e}）"
+                self.desc = f"{os.path.basename(sf_path)}: {self.inst.name}"
+            except KeyError as e:
+                self.desc += f" ({e.args[0]})"
 
     def render(self, pn, rng):
-        if self.kind in ("sf2", "wav"):
-            return self.inst.render(pn, self.sr)
-        y = synth.render(self.track.info["model"], pn, self.sr, self.track.info, rng)
-        return y
+        if self.inst is not None:
+            return self.inst.render(pn, self.sr, rng)
+        return synth.render(self.track.info["model"], pn, self.sr, self.track.info, rng)
 
 
 def _pan(y, p):
@@ -76,7 +88,7 @@ def make_ir(rt, sr, rng, size=1.0):
         tail = dark * 10 ** (-3 * t / rt) + 0.5 * bright * 10 ** (-3 * t / (rt * 0.45))
         tail *= np.clip(t / 0.06, 0, 1)
         ir[c, pre:] = tail[: n - pre]
-        for _ in range(12):       # 早期反射
+        for _ in range(12):       # early reflections
             d = int(rng.uniform(0.005, 0.08) * sr) + pre
             if d < n:
                 ir[c, d] += rng.uniform(0.2, 0.6) * rng.choice([-1, 1])
@@ -84,99 +96,145 @@ def make_ir(rt, sr, rng, size=1.0):
     return ir
 
 
+def _fft_size(n):
+    """Smallest size >= n made of small primes, which is often much less than the next power of two."""
+    best = 1 << int(np.ceil(np.log2(n)))
+    for odd in (9, 5, 3, 15):
+        size = odd << max(0, int(np.ceil(np.log2(n / odd))))
+        if size >= n:
+            best = min(best, size)
+    return best
+
+
 def _fftconv(x, h):
-    n = len(x) + len(h) - 1
-    nfft = 1 << int(np.ceil(np.log2(n)))
+    nfft = _fft_size(len(x) + len(h) - 1)
     return np.fft.irfft(np.fft.rfft(x, nfft) * np.fft.rfft(h, nfft), nfft)[:len(x)].astype(np.float32)
 
 
-def render_mix(score, perf, tmap, out_dir=None, sr=SR, soundfont=None, stems=True, log=print, seed=0):
+def stem_filenames(names):
+    """One safe and unique file name per track."""
+    out, used = {}, set()
+    for name in names:
+        base = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)[:60] or "track"
+        fn, n = base, 2
+        while fn.lower() in used:
+            fn, n = f"{base}_{n}", n + 1
+        used.add(fn.lower())
+        out[name] = fn + ".wav"
+    return out
+
+
+def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=print, seed=0,
+               progress=None, cancelled=None):
+    """Returns (stereo mix, info). With stems_dir, one WAV per track is written there."""
+    progress = progress or (lambda f: None)
+    cancelled = cancelled or (lambda: False)
     rng = np.random.default_rng([seed, 99])
     default_sf = soundfont or find_default_soundfont()
     end_t = max([p.t + p.dur for ps in perf.values() for p in ps] + [tmap.time(score.total_beats)])
     rt = max(s.emotion["reverb_time"] for s in score.sections)
     N = int((end_t + PRE + rt + 1.0) * sr)
     master = np.zeros((2, N), dtype=np.float32)
-    stems_mem = {}
-    backends = {}
     ir = make_ir(rt, sr, rng)
+    # the reverb amount of each section, by time
+    sec_times = np.array([tmap.time(s.start) for s in score.sections])
+    sec_amount = [s.emotion["reverb"] for s in score.sections]
 
-    # 每个段落的混响量（按时间插值）
-    sec_times = [(tmap.time(s.start), s.emotion["reverb"]) for s in score.sections]
+    tracks = [t for t in score.tracks if perf.get(t.name)]
+    total = sum(len(perf[t.name]) for t in tracks) or 1
+    done, sources, real, raw_stems = 0, {}, False, {}
+    files = stem_filenames([t.name for t in tracks])
+    try:
+        for ti, track in enumerate(tracks):
+            notes = perf[track.name]
+            be = Backend(track, default_sf, sr)
+            trng = np.random.default_rng([seed, ti, 101])
+            sources[track.name] = be.desc
+            real = real or be.kind != "synth"
+            log(f"  {track.name:<16} {len(notes):>4} " + T("notes", "个音") + f"  {be.desc}")
+            buf = np.zeros((2, N), dtype=np.float32)
+            wet = np.zeros((2, N), dtype=np.float32)
+            fam = track.info["family"]
+            for pn in notes:
+                if cancelled():
+                    raise Cancelled()
+                y = be.render(pn, trng)
+                if y.ndim == 1:
+                    p = DRUM_PAN.get(pn.pitch, 0.0) if track.is_drums else 0.0
+                    if fam in ("strings", "choir") and len(notes) > 1:
+                        p += trng.normal(0, 0.05)
+                    y = _pan(y, p)
+                i0 = int((pn.t + PRE) * sr)
+                if i0 < 0:
+                    y = y[:, -i0:]
+                    i0 = 0
+                i1 = min(N, i0 + y.shape[1])
+                seg = y[:, : i1 - i0]
+                buf[:, i0:i1] += seg
+                if track.reverb is not None:
+                    amt = track.reverb
+                else:
+                    amt = sec_amount[max(0, int(np.searchsorted(sec_times, pn.t, "right")) - 1)]
+                    amt *= REVERB_FAMILY.get(fam, 1.0)
+                wet[:, i0:i1] += seg * amt
+                done += 1
+                progress(0.92 * done / total)
+            # balance, volume and the reverb of this track
+            p = float(np.clip(track.pan, -1, 1))
+            gains = np.cos((p + 1) * np.pi / 4) * np.sqrt(2), np.sin((p + 1) * np.pi / 4) * np.sqrt(2)
+            for c in (0, 1):
+                if cancelled():
+                    raise Cancelled()
+                buf[c] = (buf[c] + _fftconv(wet[c], ir[c]) * 0.9) * (gains[c] * track.volume)
+            del wet
+            master += buf
+            if stems_dir:            # the final level is known only after mastering
+                os.makedirs(stems_dir, exist_ok=True)
+                raw_stems[track.name] = os.path.join(stems_dir, files[track.name] + ".npy")
+                np.save(raw_stems[track.name], buf)
+            del buf
 
-    def reverb_amount(t):
-        amt = sec_times[0][1]
-        for st, a in sec_times:
-            if t >= st:
-                amt = a
-        return amt
-
-    for track in score.tracks:
-        notes = perf.get(track.name, [])
-        if not notes:
-            continue
-        be = Backend(track, default_sf, sr)
-        backends[track.name] = be.desc
-        log(f"  · {track.name:<14} {len(notes):>4} 个音  ← {be.desc}")
-        buf = np.zeros((2, N), dtype=np.float32)
-        wet = np.zeros((2, N), dtype=np.float32)
-        fam = track.info["family"]
-        rv_track = track.reverb
-        for pn in notes:
-            y = be.render(pn, rng)
-            if y.ndim == 1:
-                p = DRUM_PAN.get(pn.pitch, 0.0) if track.is_drums else 0.0
-                if fam in ("strings", "choir") and len(notes) > 1:
-                    p += rng.normal(0, 0.05)
-                y = _pan(y, p)
-            i0 = int((pn.t + PRE) * sr)
-            if i0 < 0:
-                y = y[:, -i0:]
-                i0 = 0
-            i1 = min(N, i0 + y.shape[1])
-            seg = y[:, : i1 - i0]
-            buf[:, i0:i1] += seg
-            amt = rv_track if rv_track is not None else reverb_amount(pn.t) * REVERB_FAMILY.get(fam, 1.0)
-            wet[:, i0:i1] += seg * amt
-        # 轨道声像（立体声平衡）+ 音量 + 这条轨的混响
-        p = float(np.clip(track.pan, -1, 1))
-        gl, gr = np.cos((p + 1) * np.pi / 4) * np.sqrt(2), np.sin((p + 1) * np.pi / 4) * np.sqrt(2)
-        g = track.volume
-        for c, gc in ((0, gl), (1, gr)):
-            buf[c] = (buf[c] + _fftconv(wet[c], ir[c]) * 0.9) * (gc * g)
-        del wet
-        master += buf
-        if out_dir and stems:
-            stems_mem[track.name] = buf.astype(np.float16)
-        del buf
-
-    log("  · 母带处理 …")
-    mix = _master(master, sr)
-    del master
-    peak_gain = getattr(_master, "last_gain", 1.0)
-
-    if out_dir and stems:
-        sd = os.path.join(out_dir, "stems")
-        os.makedirs(sd, exist_ok=True)
-        from .wavlib import write_wav
-        for name, s in stems_mem.items():
-            safe = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)
-            write_wav(os.path.join(sd, f"{safe}.wav"), _trim(s.astype(np.float32) * peak_gain, sr), sr)
-    return _trim(mix, sr), backends
+        log("  " + T("mastering", "母带处理"))
+        mix, gain = _master(master, sr)
+        del master
+        length = _trimmed_length(mix, sr)
+        if raw_stems:
+            # Stems follow the gain of the bus compressor, so that together they sound like the mix.
+            peak = 0.0
+            for path in raw_stems.values():
+                peak = max(peak, float(np.max(np.abs(np.load(path, mmap_mode="r") * gain))))
+            gain = gain * min(1.12, 0.98 / max(peak, 1e-9))
+            for i, (name, path) in enumerate(raw_stems.items()):
+                if cancelled():
+                    raise Cancelled()
+                write_wav(os.path.join(stems_dir, files[name]), _fade(np.load(path) * gain, length, sr), sr)
+                os.remove(path)
+                progress(0.93 + 0.06 * (i + 1) / len(raw_stems))
+    finally:
+        for path in raw_stems.values():
+            if os.path.exists(path):
+                os.remove(path)
+    mix = _fade(mix, length, sr)
+    info = {"sound_sources": sources, "using_real_samples": real, "stem_files": files if stems_dir else {},
+            "loudness_lufs": round(loudness(mix, sr), 1),
+            "peak_dbfs": round(20 * np.log10(float(np.max(np.abs(mix))) + 1e-9), 1)}
+    return mix, info
 
 
-def _trim(x, sr):
-    lvl = np.abs(x).max(axis=0)
-    nz = np.nonzero(lvl > 1e-4)[0]
-    if len(nz):
-        x = x[:, : min(x.shape[1], nz[-1] + int(0.2 * sr))]
-    fade = min(int(0.05 * sr), x.shape[1])
-    x[:, -fade:] *= np.linspace(1, 0, fade)
+def _trimmed_length(x, sr):
+    nz = np.nonzero(np.abs(x).max(axis=0) > 1e-4)[0]
+    return min(x.shape[1], int(nz[-1]) + int(0.2 * sr)) if len(nz) else x.shape[1]
+
+
+def _fade(x, length, sr):
+    x = x[:, :length]
+    n = min(int(0.05 * sr), x.shape[1])
+    x[:, -n:] *= np.linspace(1, 0, n, dtype=np.float32)
     return x
 
 
 def _master(x, sr):
-    # 轻柔的总线压缩：RMS 超过阈值的部分 2:1
+    """Gentle bus compression (2:1 above a threshold), peak level and soft clipping. Returns (mix, gain curve)."""
     hop = 1024
     n = x.shape[1]
     frames = int(np.ceil(n / hop))
@@ -190,8 +248,33 @@ def _master(x, sr):
     gain = np.convolve(np.pad(gain, (k, k), mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
     g = np.interp(np.arange(n), np.arange(frames) * hop + hop / 2, gain).astype(np.float32)
     y = x * g
-    peak = np.max(np.abs(y)) + 1e-9
-    norm = 0.89 / peak
+    norm = 0.89 / (float(np.max(np.abs(y))) + 1e-9)
     y = np.tanh(y * norm * 1.05) / np.tanh(1.05)
-    _master.last_gain = float(norm * g.mean())
-    return y.astype(np.float32)
+    return y.astype(np.float32), g * np.float32(norm)
+
+
+def loudness(x, sr=SR):
+    """Integrated loudness in LUFS (ITU-R BS.1770: K-weighting, 400 ms blocks, two gates)."""
+    n = x.shape[1]
+    block, hop = int(0.4 * sr), int(0.1 * sr)
+    if n < block:
+        return -70.0
+    # the two K-weighting filters as magnitude responses, taken from their published 48 kHz coefficients
+    nfft = _fft_size(n + sr)
+    w = np.exp(-2j * np.pi * np.minimum(np.fft.rfftfreq(nfft, 1 / sr), 23999) / 48000)
+    h = ((1.53512485958697 - 2.69169618940638 * w + 1.19839281085285 * w ** 2)
+         / (1 - 1.69065929318241 * w + 0.73248077421585 * w ** 2)
+         * (1 - 2 * w + w ** 2) / (1 - 1.99004745483398 * w + 0.99007225036621 * w ** 2))
+    power = np.zeros(n)
+    for c in range(x.shape[0]):
+        power += np.fft.irfft(np.fft.rfft(x[c], nfft) * np.abs(h), nfft)[:n] ** 2
+    cum = np.concatenate([[0.0], np.cumsum(power)])
+    starts = np.arange(0, n - block + 1, hop)
+    z = (cum[starts + block] - cum[starts]) / block
+    lk = -0.691 + 10 * np.log10(z + 1e-12)
+    z = z[lk > -70]
+    if not len(z):
+        return -70.0
+    rel = -0.691 + 10 * np.log10(z.mean()) - 10
+    z = z[-0.691 + 10 * np.log10(z) > rel]
+    return float(-0.691 + 10 * np.log10(z.mean()))

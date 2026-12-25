@@ -1,26 +1,27 @@
-"""情感预设：把"英雄 / 悲伤 / 紧张"这类词翻译成演奏参数。
+"""Emotion presets: words such as "heroic" or "sad" become performance parameters.
 
-每个参数的含义：
-  tempo_scale     速度倍率（0.9 = 慢 10%）
-  rubato          弹性速度 0..1，乐句里自然地推/拉
-  jitter_ms       每个音的随机时间偏差（标准差，毫秒）
-  drift_ms        演奏者整体"抢/拖"的慢速漂移
-  vel_offset      整体力度偏移（MIDI 力度）
-  vel_spread      每个音的随机力度波动
-  accent          强拍、重音的强调程度
-  phrase_arc      乐句内"起-高潮-落"的力度弧线
-  legato          连奏程度（>1 音与音互相重叠）
-  vibrato_cents   揉弦/颤音深度（音分）
-  vibrato_rate    颤音速度（Hz）
-  brightness      音色明亮度 0..1
-  reverb          混响量 0..1
-  reverb_time     混响时长（秒）
-  swing           摇摆感 0..1
-  ornament        在乐句高点随机加倚音的概率
-  intonation_cents 音准的随机偏差（真人不会绝对准）
-  attack_soft     起音柔和程度 0..1
+  tempo_scale      tempo multiplier (0.9 = 10 % slower)
+  rubato           0..1, natural push and pull inside a phrase
+  jitter_ms        random timing error of each note (standard deviation, ms)
+  drift_ms         slow drift of a player ahead of or behind the beat
+  vel_offset       overall loudness offset (MIDI velocity)
+  vel_spread       random loudness variation of each note
+  accent           how strongly downbeats and accents are played
+  phrase_arc       loudness arc of a phrase: rise, peak, fall
+  legato           connection of notes (> 1 = notes overlap)
+  vibrato_cents    vibrato depth in cents
+  vibrato_rate     vibrato rate in Hz
+  brightness       tone brightness 0..1
+  reverb           reverb amount 0..1
+  reverb_time      reverb time in seconds
+  swing            0..1
+  ornament         chance of a grace note at the top of a phrase
+  intonation_cents random tuning error (nobody plays perfectly in tune)
+  attack_soft      softness of the attack 0..1
 """
 from __future__ import annotations
+
+from .i18n import T
 
 BASE = dict(
     tempo_scale=1.0, rubato=0.25, jitter_ms=8.0, drift_ms=6.0, vel_offset=0.0,
@@ -68,24 +69,50 @@ ZH = {"英雄": "heroic", "史诗": "epic", "战斗": "battle", "悲伤": "sad",
       "俏皮": "playful", "怀旧": "nostalgic", "中性": "neutral"}
 
 
-def resolve(spec, parent: dict | None = None) -> dict:
-    """spec 可以是 "sad"、{"preset": "sad", "intensity": 0.7, "rubato": 0.4} 或 None。"""
-    base = dict(parent) if parent else dict(BASE)
+# Values outside these limits would break the performance (for example tempo_scale 0).
+LIMITS = dict(
+    tempo_scale=(0.4, 2.0), rubato=(0, 1), jitter_ms=(0, 60), drift_ms=(0, 60), vel_offset=(-60, 60),
+    vel_spread=(0, 30), accent=(0, 3), phrase_arc=(0, 2), legato=(0.2, 1.5), vibrato_cents=(0, 100),
+    vibrato_rate=(0.5, 12), brightness=(0, 1), reverb=(0, 1), reverb_time=(0.2, 6), swing=(0, 1),
+    ornament=(0, 1), intonation_cents=(0, 50), attack_soft=(0, 1),
+)
+
+LABELS_ZH = {v: k for k, v in ZH.items()}
+
+
+def resolve(spec) -> dict:
+    """spec: "sad", {"preset": "sad", "intensity": 0.7, "rubato": 0.4} or None. Raises ValueError."""
     if spec is None:
-        return base
+        return dict(BASE)
     if isinstance(spec, str):
         spec = {"preset": spec}
-    name = ZH.get(spec.get("preset", "neutral"), spec.get("preset", "neutral"))
+    if not isinstance(spec, dict):
+        raise ValueError(T('an emotion must be a preset name or an object such as {"preset": "sad"}',
+                           '情感要写预设名，或 {"preset": "sad"} 这样的对象'))
+    name = str(spec.get("preset", "neutral")).strip()
+    name = ZH.get(name, name.lower())
     if name not in PRESETS:
-        raise ValueError(f"未知情感预设 '{name}'，可选：{', '.join(PRESETS)}")
-    k = float(spec.get("intensity", 1.0))
+        raise ValueError(T(f"unknown emotion '{name}'. Available: {', '.join(PRESETS)}",
+                           f"未知情感预设 '{name}'，可选：{', '.join(PRESETS)}"))
+    k = _number("intensity", spec.get("intensity", 1.0), 0.0, 2.0)
     preset = PRESETS[name]
-    out = dict(BASE)
+    out = {}
     for key, v in BASE.items():
-        target = preset.get(key, v)
-        out[key] = v + k * (target - v)
-    for key, v in spec.items():
-        if key in BASE:
-            out[key] = float(v)
+        out[key] = v + k * (preset.get(key, v) - v)
+        if key in spec:
+            out[key] = spec[key]
+        out[key] = _number(key, out[key], *LIMITS[key])
     out["_name"] = name
     return out
+
+
+def unknown_keys(spec) -> list:
+    if not isinstance(spec, dict):
+        return []
+    return [k for k in spec if k not in BASE and k not in ("preset", "intensity")]
+
+
+def _number(key, value, lo, hi) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise ValueError(T(f"emotion parameter '{key}' must be a number", f"情感参数 '{key}' 必须是数字"))
+    return float(min(max(value, lo), hi))

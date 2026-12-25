@@ -1,4 +1,4 @@
-"""乐理基础：音高、时值、调号、乐器表、鼓件表。"""
+"""Music theory basics: pitch, note values, key signatures, instruments, drum names."""
 from __future__ import annotations
 
 import re
@@ -48,15 +48,19 @@ def midi_to_hz(m: float) -> float:
     return 440.0 * 2.0 ** ((m - 69.0) / 12.0)
 
 
-# ---------------------------------------------------------------- 时值
+# ---------------------------------------------------------------- note values (in quarter notes)
 DUR_BASE = {"w": 4.0, "h": 2.0, "q": 1.0, "e": 0.5, "s": 0.25, "t": 0.125}
 
-# ---------------------------------------------------------------- 调号
+# ---------------------------------------------------------------- key signatures
 MAJOR_FIFTHS = {"C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5, "F#": 6, "C#": 7,
                 "F": -1, "Bb": -2, "Eb": -3, "Ab": -4, "Db": -5, "Gb": -6, "Cb": -7}
 MINOR_FIFTHS = {"A": 0, "E": 1, "B": 2, "F#": 3, "C#": 4, "G#": 5, "D#": 6, "A#": 7,
                 "D": -1, "G": -2, "C": -3, "F": -4, "Bb": -5, "Eb": -6, "Ab": -7}
 SCALES = {"major": [0, 2, 4, 5, 7, 9, 11], "minor": [0, 2, 3, 5, 7, 8, 10]}
+
+
+def is_key(key) -> bool:
+    return bool(re.match(r"^([A-Ga-g])(#|b)?\s*(major|minor|maj|min|m)?$", str(key).strip(), re.I))
 
 
 def parse_key(key: str):
@@ -74,10 +78,10 @@ def parse_key(key: str):
     return pc, mode, fifths
 
 
-# ---------------------------------------------------------------- 力度
+# ---------------------------------------------------------------- dynamics (MIDI velocity)
 DYNAMICS = {"ppp": 22, "pp": 34, "p": 48, "mp": 62, "mf": 76, "f": 90, "ff": 104, "fff": 118}
 
-# ---------------------------------------------------------------- 鼓件（GM 鼓号）
+# ---------------------------------------------------------------- drum names (General MIDI keys)
 DRUMS = {
     "kick": 36, "kick2": 35, "snare": 38, "snare2": 40, "rim": 37, "clap": 39,
     "hat": 42, "phat": 44, "ohat": 46, "crash": 49, "crash2": 57, "ride": 51,
@@ -86,9 +90,9 @@ DRUMS = {
 }
 DRUM_NAMES = {v: k for k, v in DRUMS.items()}
 
-# ---------------------------------------------------------------- 乐器表
-# program: GM 音色号；family 决定演奏习惯；model 是没有采样时用的物理/加法合成模型
-# range: 实际发音音域（用于检查）
+# ---------------------------------------------------------------- instruments
+# program: General MIDI program; family: playing habits; model: built-in synth used without samples
+# range: sounding range, used by the checker
 def _i(program, family, model, lo, hi, **kw):
     d = dict(program=program, family=family, model=model, range=(lo, hi))
     d.update(kw)
@@ -96,7 +100,7 @@ def _i(program, family, model, lo, hi, **kw):
 
 
 INSTRUMENTS = {
-    # 键盘
+    # keyboards
     "piano": _i(0, "keys", "piano", "A0", "C8", pedal=True),
     "bright_piano": _i(1, "keys", "piano", "A0", "C8", pedal=True),
     "electric_piano": _i(4, "keys", "epiano", "E1", "G7", pedal=True),
@@ -107,7 +111,7 @@ INSTRUMENTS = {
     "vibraphone": _i(11, "mallet", "vibes", "F3", "F6"),
     "marimba": _i(12, "mallet", "marimba", "C2", "C7"),
     "organ": _i(19, "keys", "organ", "C2", "C7"),
-    # 弹拨
+    # plucked
     "nylon_guitar": _i(24, "pluck", "pluck", "E2", "B5"),
     "guitar": _i(25, "pluck", "pluck", "E2", "B5"),
     "electric_guitar": _i(27, "pluck", "pluck", "E2", "D6"),
@@ -120,7 +124,7 @@ INSTRUMENTS = {
     "pipa": _i(106, "pluck", "pluck", "A2", "D6", alias="shamisen"),
     "shamisen": _i(106, "pluck", "pluck", "A2", "D6"),
     "sitar": _i(104, "pluck", "pluck", "C3", "C6"),
-    # 弦乐
+    # strings
     "violin": _i(40, "strings", "strings", "G3", "E7", voices=1),
     "viola": _i(41, "strings", "strings", "C3", "E6", voices=1),
     "cello": _i(42, "strings", "strings", "C2", "A5", voices=2),
@@ -129,17 +133,17 @@ INSTRUMENTS = {
     "strings": _i(48, "strings", "strings", "C2", "C7", voices=3),
     "slow_strings": _i(49, "strings", "strings", "C2", "C7", voices=3, slow=True),
     "erhu": _i(110, "strings", "strings", "D4", "D7", voices=1),
-    # 人声
+    # voices
     "choir": _i(52, "choir", "choir", "E2", "C6", vowel="ah"),
     "voice_oohs": _i(53, "choir", "choir", "E2", "C6", vowel="oo"),
-    # 铜管
+    # brass
     "trumpet": _i(56, "brass", "brass", "F#3", "D6"),
     "trombone": _i(57, "brass", "brass", "E2", "F5", dark=0.2),
     "tuba": _i(58, "brass", "brass", "D1", "F4", dark=0.4),
     "french_horn": _i(60, "brass", "brass", "B1", "F5", dark=0.45),
     "horn": _i(60, "brass", "brass", "B1", "F5", dark=0.45),
     "brass": _i(61, "brass", "brass", "E2", "C6", voices=2),
-    # 木管
+    # woodwind
     "oboe": _i(68, "woodwind", "oboe", "Bb3", "A6"),
     "english_horn": _i(69, "woodwind", "oboe", "E3", "C6"),
     "bassoon": _i(70, "woodwind", "bassoon", "Bb1", "E5"),
@@ -151,18 +155,18 @@ INSTRUMENTS = {
     "shakuhachi": _i(77, "woodwind", "flute", "D4", "D7", breath=0.3),
     "dizi": _i(73, "woodwind", "flute", "A4", "C7", breath=0.18),
     "tin_whistle": _i(78, "woodwind", "flute", "D5", "D7"),
-    # 打击乐
+    # percussion
     "timpani": _i(47, "timpani", "timpani", "C2", "C4"),
     "taiko": _i(116, "drums_pitched", "taiko", "C1", "C4"),
     "drums": _i(0, "drums", "drums", "B0", "C7", bank=128),
     "percussion": _i(0, "drums", "drums", "B0", "C7", bank=128),
-    # 合成
+    # synths
     "pad": _i(89, "synth", "pad", "C1", "C8"),
     "synth_lead": _i(81, "synth", "lead", "C2", "C8"),
     "synth_bass": _i(38, "bass", "bass", "C1", "C5"),
 }
 
-# 中文别名（AI 有时会直接写中文）
+# Chinese names are accepted as well
 ALIASES = {
     "钢琴": "piano", "竖琴": "harp", "小提琴": "violin", "中提琴": "viola", "大提琴": "cello",
     "低音提琴": "contrabass", "弦乐": "strings", "合唱": "choir", "小号": "trumpet",

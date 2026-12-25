@@ -1,12 +1,13 @@
-"""“假装真的在弹”：把死板的乐谱变成一次带情感、带随机性的演奏。
+""""Pretend to really play it": turns a rigid score into one performance with feeling and small errors.
 
-做了这些事：
-  - 全体共用的速度曲线：段落情感决定速度，乐句内有弹性速度，段尾/!rit 渐慢，延长记号会停住
-  - 每个乐手：慢速的抢拍/拖拍漂移 + 每个音的随机偏差 + 乐器起音延迟（弦乐、铜管天生慢半拍）
-  - 力度：记谱力度 + 渐强渐弱 + 强拍 + 乐句弧线 + 旋律轮廓 + 随机
-  - 和弦：钢琴/竖琴自下而上微微琶音，最高音稍响（旋律声部突出）
-  - 时值：连奏重叠、断奏、踏板延音、随机长短
-  - 颤音、音准偏差、起音柔和度、倚音装饰、鼓的鬼音和踩镲强弱
+  - one tempo curve for the whole ensemble: section emotion sets the tempo, rubato inside phrases,
+    slowing down at section ends and !rit, fermatas hold
+  - every player drifts slowly ahead or behind, every note has a random error, and every instrument
+    has its own attack delay (strings and brass speak later than a piano)
+  - loudness: written dynamics, hairpins, strong beats, phrase arc, melodic contour, randomness
+  - chords: piano and harp roll slightly from the bottom, the top note is a little louder
+  - lengths: overlapping legato, staccato, pedal, random variation
+  - vibrato, intonation, softness of the attack, grace notes, ghost notes and hi-hat accents
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ import numpy as np
 
 from .theory import SCALES, parse_key
 
-GRID = 24  # 速度曲线精度：每拍 24 个点
+GRID = 24  # resolution of the tempo curve: points per beat
 
 LAG_MS = {"strings": 18, "brass": 12, "woodwind": 8, "choir": 22, "keys": 0, "pluck": 2,
           "mallet": 0, "bass": 4, "timpani": 2, "drums": 0, "drums_pitched": 0, "synth": 0}
@@ -51,7 +52,7 @@ class TempoMap:
             m = (beats >= s.start) & (beats < s.end)
             bpm[m] = s.tempo * s.emotion["tempo_scale"]
         bpm[beats >= score.sections[-1].end] = bpm[min(n - 1, int(score.sections[-1].end * GRID) - 1)]
-        # 段落之间平滑过渡（约 2 拍）
+        # smooth change between sections (about 2 beats)
         k = 2 * GRID
         pad = np.pad(bpm, (k, k), mode="edge")
         bpm = np.convolve(pad, np.ones(k) / k, mode="same")[k:-k]
@@ -67,7 +68,7 @@ class TempoMap:
                 m = (beats >= p0) & (beats < p1)
                 u = (beats[m] - p0) / (p1 - p0)
                 push = rng.normal(1.0, 0.015 * r)
-                # 乐句前半稍往前推，句尾放松
+                # move forward in the first half of a phrase, relax at its end
                 f = push * (1 + r * 0.045 * (np.sin(np.pi * u) - 0.4)) * (1 - r * 0.07 * _smooth(0.72, 1.0, u))
                 factor[m] *= f
                 p0 = p1
@@ -81,11 +82,11 @@ class TempoMap:
             u = (beats[m] - a) / max(b - a, 1e-6)
             factor[m] *= 1 - 0.3 * u ** 1.5
         fmask = np.zeros(n, dtype=bool)
-        for b, d in score.fermatas:     # 多个声部同时写延长记号只算一次
+        for b, d in score.fermatas:     # a fermata written in several parts counts once
             fmask |= (beats >= b) & (beats < b + d)
         factor[fmask] *= 0.55
         factor = np.maximum(factor, 0.35)
-        # 极慢的整体速度漂移（乐团不是节拍器）
+        # very slow drift of the whole ensemble (an orchestra is not a metronome)
         drift = _smooth_noise(rng, n, GRID * 8) * 0.012
         factor *= 1 + drift
         self.beats = beats
@@ -117,7 +118,7 @@ def _section_at(score, beat):
 
 
 def _phrases(notes, bar):
-    """按休止 >= 1 拍或每 4 小节切乐句，返回每个音所在乐句的 (位置0..1, 平均音高)"""
+    """Splits at rests of a beat or more, or every 4 bars. Gives each note its (position 0..1, mean pitch)."""
     out = [None] * len(notes)
     if not notes:
         return out
@@ -140,7 +141,7 @@ def _phrases(notes, bar):
 
 
 def perform(score, seed: int | None = None):
-    """返回 (tempo_map, {track_name: [PerfNote]}, report)"""
+    """Returns (tempo_map, {track name: [PerfNote]}, report). The same seed gives the same result."""
     seed = score.seed if seed is None else seed
     rng = np.random.default_rng(seed)
     tmap = TempoMap(score, rng)
@@ -155,7 +156,7 @@ def perform(score, seed: int | None = None):
         lag = LAG_MS.get(fam, 0) / 1000.0
         jscale = JITTER_SCALE.get(fam, 1.0)
         n_grid = len(tmap.beats)
-        player_drift = _smooth_noise(trng, n_grid, GRID * 4)   # 这个乐手自己的抢/拖
+        player_drift = _smooth_noise(trng, n_grid, GRID * 4)   # this player's own rushing and dragging
         phr = _phrases(track.notes, bar)
         onsets = {round(n.beat * 4) for n in track.notes}
         perf, ornaments = [], 0
@@ -173,7 +174,7 @@ def perform(score, seed: int | None = None):
             t_end = tmap.time(note.beat + note.dur)
             dur = t_end - tmap.time(note.beat)
 
-            # ---- 时值
+            # ---- length
             nxt = track.notes[i + 1] if i + 1 < len(track.notes) else None
             touching = nxt is not None and abs(nxt.beat - (note.beat + note.dur)) < 1e-6
             if "staccato" in note.arts:
@@ -190,7 +191,7 @@ def perform(score, seed: int | None = None):
                 dur = max(dur, tmap.time(bar_end) - t0 - 0.03)
             dur = max(dur, 0.03)
 
-            # ---- 力度
+            # ---- loudness
             vel = note.dyn + e["vel_offset"]
             pos = note.beat % bar
             if abs(pos) < 1e-6:
@@ -210,10 +211,10 @@ def perform(score, seed: int | None = None):
                 vel += float(np.clip(0.35 * (top - mean_pitch), -7, 7))
             vel += trng.normal(0, e["vel_spread"])
             if track.is_drums and top in (42, 44, 46) and abs(note.beat % 1.0) > 1e-6:
-                vel -= 9   # 踩镲反拍轻一点
+                vel -= 9   # off-beat hi-hats are lighter
             vel = float(np.clip(vel, 6, 127))
 
-            # ---- 音色表情
+            # ---- tone
             vib = e["vibrato_cents"] * VIBRATO_SCALE.get(fam, 0.0) * trng.uniform(0.7, 1.3)
             if dur < 0.25:
                 vib *= dur / 0.25
@@ -233,7 +234,7 @@ def perform(score, seed: int | None = None):
                                      vib, e["vibrato_rate"] * trng.uniform(0.92, 1.08), bright, soft,
                                      "staccato" in note.arts, "accent" in note.arts))
 
-            # ---- 装饰：乐句高点的长音前偶尔加一个下方倚音
+            # ---- ornament: now and then a grace note from below, before a long note near the top
             if (not track.is_drums and len(pitches) == 1 and note.dur >= 1.0 and 0.25 < u < 0.85
                     and top >= mean_pitch and trng.random() < e["ornament"]):
                 g = top - 1
@@ -242,7 +243,7 @@ def perform(score, seed: int | None = None):
                 perf.append(PerfNote(t0 - 0.075, 0.09, g, max(vel - 14, 10), 0, 0, 5, bright, 0))
                 ornaments += 1
 
-        # ---- 鼓：随机鬼音
+        # ---- drums: random ghost notes
         if track.is_drums:
             for note in list(track.notes):
                 if 38 in [p.midi for p in note.pitches] and note.beat % 1.0 < 1e-6:
@@ -258,7 +259,6 @@ def perform(score, seed: int | None = None):
             report["tracks"][track.name] = {
                 "notes": len(perf),
                 "avg_velocity": round(float(np.mean([p.vel for p in perf])), 1),
-                "timing_spread_ms": round(float(e["jitter_ms"] * jscale), 1),
                 "ornaments_added": ornaments,
             }
     report["duration_s"] = round(float(tmap.time(score.total_beats)), 2)

@@ -1,7 +1,7 @@
-"""WAV 读写，以及"一个文件夹的单音采样"乐器（VSCO-2、Iowa、Salamander 等免费采样库都是这种）。
+"""WAV input and output, and instruments made of a folder of single notes (VSCO-2, Iowa and others).
 
-文件名里只要含音名就能识别：Violin_C4.wav, cello-A#2-ff.wav, Horn_Eb3_v2.wav, piano_Cs5.wav
-力度层：文件名带 pp/p/mp/mf/f/ff 或 v1/v2/v3... 会被当作不同力度层。
+A file is recognised by the note in its name: Violin_C4.wav, cello-A#2-ff.wav, Horn_Eb3_v2.wav.
+pp/p/mp/mf/f/ff or v1/v2/v3 in the name are treated as dynamic layers.
 """
 from __future__ import annotations
 
@@ -12,16 +12,17 @@ import wave
 
 import numpy as np
 
+from .i18n import T
 from .theory import parse_pitch
 from .sf2 import lowpass
 
 
 def read_wav(path):
-    """返回 (float32 数组 (ch, n), sr)。支持 8/16/24/32 位整型和 32 位浮点 PCM。"""
+    """Returns (float32 array (channels, n), rate). Reads 8/16/24/32-bit integer and float PCM."""
     with open(path, "rb") as f:
         raw = f.read()
     if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE":
-        raise ValueError(f"{path} 不是 WAV")
+        raise ValueError(T(f"{path} is not a WAV file", f"{path} 不是 WAV"))
     pos, fmt, data = 12, None, None
     while pos < len(raw) - 8:
         cid, ln = struct.unpack("<4sI", raw[pos:pos + 8])
@@ -31,6 +32,8 @@ def read_wav(path):
         elif cid == b"data":
             data = body
         pos += 8 + ln + (ln & 1)
+    if fmt is None or data is None:
+        raise ValueError(T(f"{path} is damaged", f"{path} 已损坏"))
     tag, ch, sr, _, _, bits = fmt
     if tag == 0xFFFE:
         tag = 3 if bits == 32 and len(data) % 4 == 0 and _looks_float(data) else 1
@@ -48,7 +51,7 @@ def read_wav(path):
     elif bits == 8:
         x = (np.frombuffer(data, dtype=np.uint8).astype(np.float32) - 128) / 128
     else:
-        raise ValueError(f"不支持 {bits} 位 WAV")
+        raise ValueError(T(f"{bits}-bit WAV files are not supported", f"不支持 {bits} 位 WAV"))
     x = x[: len(x) // ch * ch].reshape(-1, ch).T
     return x, sr
 
@@ -59,7 +62,7 @@ def _looks_float(data):
 
 
 def write_wav(path, x, sr):
-    """x: (2, n) 或 (n,) float，-1..1"""
+    """x: (channels, n) or (n,), -1..1. Writes 16-bit PCM."""
     x = np.atleast_2d(x)
     y = np.clip(x.T, -1, 1)
     pcm = (y * 32767).astype("<i2")
@@ -79,7 +82,7 @@ class WavFolderInstrument:
         self.folder = folder
         self.samples = []        # (midi, layer, path)
         for root, _, files in os.walk(folder):
-            for fn in files:
+            for fn in sorted(files):
                 if not fn.lower().endswith(".wav"):
                     continue
                 stem = os.path.splitext(fn)[0]
@@ -101,7 +104,8 @@ class WavFolderInstrument:
                         layer = int(tok[1:])
                 self.samples.append((p.midi, layer, os.path.join(root, fn)))
         if not self.samples:
-            raise ValueError(f"{folder} 里找不到文件名带音名的 WAV（例如 Violin_C4.wav）")
+            raise ValueError(T(f"{folder} has no WAV files with a note in the name (such as Violin_C4.wav)",
+                               f"{folder} 里找不到文件名带音名的 WAV（例如 Violin_C4.wav）"))
         self.layers = sorted({s[1] for s in self.samples})
         self._cache = {}
         self.name = os.path.basename(os.path.normpath(folder))
@@ -112,7 +116,7 @@ class WavFolderInstrument:
             if x.shape[0] == 1:
                 x = np.vstack([x, x])
             x = x[:2]
-            # 去掉开头的静音
+            # cut the silence at the start
             lvl = np.abs(x).max(axis=0)
             thr = lvl.max() * 0.01
             nz = np.nonzero(lvl > thr)[0]
@@ -121,7 +125,7 @@ class WavFolderInstrument:
             self._cache[path] = (x, ssr)
         return self._cache[path]
 
-    def render(self, pn, sr, release_scale=1.0):
+    def render(self, pn, sr, rng, release_scale=1.0):
         key = int(pn.pitch)
         L = len(self.layers)
         want = self.layers[min(L - 1, int(pn.vel / 128 * L))]
@@ -135,7 +139,7 @@ class WavFolderInstrument:
         t = np.arange(n) / sr
         if pn.vibrato > 0:
             ramp = np.clip((t - 0.18) / 0.35, 0, 1)
-            vib = pn.vibrato * np.sin(2 * np.pi * pn.vib_rate * t + np.random.uniform(0, 6.28)) * ramp
+            vib = pn.vibrato * np.sin(2 * np.pi * pn.vib_rate * t + rng.uniform(0, 6.28)) * ramp
             step = ratio * 2 ** (vib / 1200)
             pos = np.concatenate([[0.0], np.cumsum(step)[:-1]])
         else:

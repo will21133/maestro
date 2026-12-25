@@ -1,7 +1,7 @@
-"""没有真实采样时的后备音源：物理模型 + 加法合成。
+"""Built-in sounds for when no sample library is installed: physical models and additive synthesis.
 
-听感不如真实采样，但能保证工具开箱即用；下载 SoundFont 后会自动换成真实乐器。
-所有函数返回单声道 float32。
+They are less realistic than samples, but the tool works right after installation. Once a SoundFont
+is installed it is used instead. All functions return mono float32.
 """
 from __future__ import annotations
 
@@ -17,7 +17,9 @@ _tables = {}
 def _wavetable(kind, f, bright, sr, extra=0.0):
     nyq = sr * 0.45
     kmax = int(max(1, min(60, nyq / f)))
-    key = (kind, kmax, round(bright, 2), round(extra, 2), int(f / 40) if kind == "choir" else 0)
+    # Everything that shapes the table is in the key, so a render never depends on earlier renders.
+    bright = round(bright * 20) / 20
+    key = (kind, kmax, bright, extra, round(f, 1) if kind in ("choir", "oboe", "bassoon") else 0)
     if key in _tables:
         return _tables[key]
     k = np.arange(1, kmax + 1)
@@ -59,12 +61,12 @@ def _wavetable(kind, f, bright, sr, extra=0.0):
     return tab
 
 
-def _phase(f, n, sr, pn, scoop=0.0):
+def _phase(f, n, sr, pn, rng, scoop=0.0):
     t = np.arange(n) / sr
     cents = np.full(n, pn.detune)
     if pn.vibrato > 0:
         ramp = np.clip((t - 0.2) / 0.4, 0, 1)
-        cents += pn.vibrato * ramp * np.sin(2 * np.pi * pn.vib_rate * t + np.random.uniform(0, 6.3))
+        cents += pn.vibrato * ramp * np.sin(2 * np.pi * pn.vib_rate * t + rng.uniform(0, 6.3))
     if scoop:
         cents += scoop * np.exp(-t / 0.035)
     inst = f * 2 ** (cents / 1200)
@@ -89,7 +91,7 @@ def _adsr(t, dur, a, d, s, r):
 
 
 def _ks(f, n, sr, decay, bright, rng):
-    """Karplus-Strong 拨弦（分块向量化），先在能整除周期的采样率上合成再重采样，保证音准。"""
+    """Karplus-Strong string in blocks, made at a sample rate that divides the period, then resampled."""
     N = max(2, int(round(sr / f)))
     sr2 = N * f
     n2 = int(n * sr2 / sr) + N + 2
@@ -193,7 +195,7 @@ def render(model, pn, sr, info, rng):
         for v in range(voices):
             det = 0 if voices == 1 else (v - (voices - 1) / 2) * 7 + rng.normal(0, 2)
             pv = type(pn)(**{**pn.__dict__, "detune": pn.detune + det})
-            cyc, t = _phase(f, n, sr, pv)
+            cyc, t = _phase(f, n, sr, pv, rng)
             y += _lookup(tab, cyc + rng.random())
         y /= np.sqrt(voices)
         t = np.arange(n) / sr
@@ -215,7 +217,7 @@ def render(model, pn, sr, info, rng):
         y = np.zeros(n, dtype=np.float32)
         for v in range(voices):
             pv = type(pn)(**{**pn.__dict__, "detune": pn.detune + rng.normal(0, 9)})
-            cyc, t = _phase(f, n, sr, pv)
+            cyc, t = _phase(f, n, sr, pv, rng)
             y += _lookup(tab, cyc + rng.random())
         t = np.arange(n) / sr
         y = y / 2 + lowpass(rng.normal(0, 1, n).astype(np.float32), 3000, sr) * 0.02
@@ -236,7 +238,7 @@ def render(model, pn, sr, info, rng):
         y = np.zeros(n, dtype=np.float32)
         for v in range(voices):
             pv = type(pn)(**{**pn.__dict__, "detune": pn.detune + (v * 6 - 3 if voices > 1 else 0)})
-            cyc, _ = _phase(f, n, sr, pv, scoop=-25 * (1 - pn.accent * 0.5))
+            cyc, _ = _phase(f, n, sr, pv, rng, scoop=-25 * (1 - pn.accent * 0.5))
             mixw = np.clip(env * (0.4 + 0.8 * bb), 0, 1)
             y += _lookup(dark_tab, cyc) * (1 - mixw) + _lookup(br_tab, cyc) * mixw
         y = y * env / np.sqrt(voices)
@@ -248,7 +250,7 @@ def render(model, pn, sr, info, rng):
         a = 0.03 + soft * 0.1 + (0.02 if model == "flute" else 0)
         rel = 0.12
         n = int((pn.dur + rel) * sr)
-        cyc, t = _phase(f, n, sr, pn)
+        cyc, t = _phase(f, n, sr, pn, rng)
         y = _lookup(_wavetable(kind, f, b, sr), cyc)
         noise = rng.normal(0, 1, n).astype(np.float32)
         noise = lowpass(highpass(noise, f * 0.8, sr), f * 3 + 2000, sr)
@@ -260,7 +262,7 @@ def render(model, pn, sr, info, rng):
 
     if model == "organ":
         n = int((pn.dur + 0.08) * sr)
-        cyc, t = _phase(f, n, sr, pn)
+        cyc, t = _phase(f, n, sr, pn, rng)
         tab = _wavetable("organ", f, b, sr)
         y = _lookup(tab, cyc) + 0.5 * _lookup(tab, cyc * 1.0015)
         y *= _adsr(t, pn.dur, 0.01, 1, 1, 0.08)
@@ -274,7 +276,7 @@ def render(model, pn, sr, info, rng):
         nv = 4 if model == "pad" else 2
         for v in range(nv):
             pv = type(pn)(**{**pn.__dict__, "detune": pn.detune + (v - nv / 2) * 8})
-            cyc, t = _phase(f, n, sr, pv)
+            cyc, t = _phase(f, n, sr, pv, rng)
             y += _lookup(tab, cyc + rng.random())
         t = np.arange(n) / sr
         y *= _adsr(t, pn.dur, 0.5 + soft if model == "pad" else 0.01, 1, 0.9, rel)
@@ -308,9 +310,9 @@ def render(model, pn, sr, info, rng):
     if model == "drums":
         return _drum(pn.pitch, amp, b, sr, rng)
 
-    # 未知模型：简单正弦
+    # unknown model: plain sine
     n = int((pn.dur + 0.1) * sr)
-    cyc, t = _phase(f, n, sr, pn)
+    cyc, t = _phase(f, n, sr, pn, rng)
     return (np.sin(2 * np.pi * cyc) * _adsr(t, pn.dur, 0.01, 1, 1, 0.1) * amp * 0.3).astype(np.float32)
 
 

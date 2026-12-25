@@ -4,8 +4,9 @@ __pycache__/
 build/
 dist/
 .venv/
-# 采样库很大且各有授权，不放进仓库，用 `maestro fetch` 下载
+.DS_Store
+# Sample libraries are large and have their own licences. Install them with `maestro fetch`.
 samples/
-# 渲染输出
+# Renders
 out/
 *_out/

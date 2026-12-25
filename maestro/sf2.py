@@ -1,11 +1,13 @@
-"""纯 numpy 的 SoundFont (.sf2) 读取器 + 采样播放器（不依赖 fluidsynth）。"""
+"""SoundFont (.sf2) reader and sample player in plain numpy (no fluidsynth)."""
 from __future__ import annotations
 
 import struct
 
 import numpy as np
 
-# 生成器编号
+from .i18n import T
+
+# generator numbers
 G_START, G_END, G_LSTART, G_LEND = 0, 1, 2, 3
 G_START_C, G_END_C, G_LSTART_C, G_LEND_C = 4, 12, 45, 50
 G_FC, G_PAN = 8, 17
@@ -48,7 +50,7 @@ class SoundFont:
         with open(path, "rb") as f:
             data = f.read(12)
             if data[:4] != b"RIFF" or data[8:12] != b"sfbk":
-                raise ValueError(f"{path} 不是 SoundFont 2 文件")
+                raise ValueError(T(f"{path} is not a SoundFont 2 file", f"{path} 不是 SoundFont 2 文件"))
             chunks = {}
             pos = 12
             f.seek(0, 2)
@@ -66,6 +68,11 @@ class SoundFont:
                         chunks[sid] = (sub + 8, slen)
                         sub += 8 + slen + (slen & 1)
                 pos += 8 + clen + (clen & 1)
+            missing = [c.decode() for c in (b"smpl", b"phdr", b"pbag", b"pgen", b"inst", b"ibag", b"igen", b"shdr")
+                       if c not in chunks]
+            if missing:
+                raise ValueError(T(f"{path} is damaged or incomplete (no {', '.join(missing)})",
+                                   f"{path} 已损坏或不完整（缺少 {', '.join(missing)}）"))
             smpl_off, smpl_len = chunks[b"smpl"]
             self.samples = np.memmap(path, dtype="<i2", mode="r", offset=smpl_off, shape=(smpl_len // 2,))
 
@@ -74,11 +81,16 @@ class SoundFont:
                 f.seek(o)
                 return f.read(ln)
 
-            phdr = [struct.unpack("<20sHHHIII", read(b"phdr")[i:i + 38]) for i in range(0, len(read(b"phdr")), 38)]
-            pbag = [struct.unpack("<HH", read(b"pbag")[i:i + 4]) for i in range(0, len(read(b"pbag")), 4)]
+            def records(cid, fmt):
+                size = struct.calcsize(fmt)
+                raw = read(cid)
+                return list(struct.iter_unpack(fmt, raw[:len(raw) // size * size]))
+
+            phdr = records(b"phdr", "<20sHHHIII")
+            pbag = records(b"pbag", "<HH")
             pgen_raw = read(b"pgen")
-            inst = [struct.unpack("<20sH", read(b"inst")[i:i + 22]) for i in range(0, len(read(b"inst")), 22)]
-            ibag = [struct.unpack("<HH", read(b"ibag")[i:i + 4]) for i in range(0, len(read(b"ibag")), 4)]
+            inst = records(b"inst", "<20sH")
+            ibag = records(b"ibag", "<HH")
             igen_raw = read(b"igen")
             shdr_raw = read(b"shdr")
 
@@ -104,7 +116,7 @@ class SoundFont:
                                   ls=ls, le=le, rate=rate, orig=orig, corr=corr, type=stype))
 
         def zones_of(bags, i0, i1, genlist):
-            res, glob = [], {}
+            res = []
             for bi in range(i0, i1):
                 g0, g1 = bags[bi][0], bags[bi + 1][0]
                 d = dict(genlist[g0:g1])
@@ -164,7 +176,7 @@ class SoundFont:
     def find(self, bank, program):
         if (bank, program) in self.presets:
             return self.presets[(bank, program)]
-        if bank >= 120:   # 鼓组：不同音色库把鼓放在 bank 128 / 127 / 120
+        if bank >= 120:   # drum kits: bank 128, 127 or 120, depending on the library
             for b in (128, 127, 120):
                 if (b, program) in self.presets:
                     return self.presets[(b, program)]
@@ -177,16 +189,17 @@ class SoundFont:
 
 
 class SF2Instrument:
-    """一个 SoundFont 音色。render() 返回立体声 (2, n)。"""
+    """One SoundFont preset. render() returns stereo (2, n)."""
 
     def __init__(self, sf: SoundFont, bank: int, program: int):
         self.sf = sf
         self.zones = sf.find(bank, program)
         if not self.zones:
-            raise KeyError(f"SoundFont 里没有 bank {bank} program {program}")
+            raise KeyError(T(f"the SoundFont has no bank {bank} program {program}",
+                             f"SoundFont 里没有 bank {bank} program {program}"))
         self.name = sf.preset_names.get((bank, program), f"{bank}:{program}")
 
-    def render(self, pn, sr, release_scale=1.0):
+    def render(self, pn, sr, rng, release_scale=1.0):
         key, vel = int(pn.pitch), int(round(pn.vel))
         zs = [z for z in self.zones if z.klo <= key <= z.khi and z.vlo <= vel <= z.vhi]
         if not zs:
@@ -196,14 +209,14 @@ class SF2Instrument:
             zs = [best]
         outs = []
         for z in zs:
-            outs.append(self._zone(z, pn, key, sr, release_scale))
+            outs.append(self._zone(z, pn, key, sr, rng, release_scale))
         n = max(o.shape[1] for o in outs)
         out = np.zeros((2, n), dtype=np.float32)
         for o in outs:
             out[:, :o.shape[1]] += o
         return out
 
-    def _zone(self, z, pn, key, sr, release_scale):
+    def _zone(self, z, pn, key, sr, rng, release_scale):
         sh = z.sh
         start = sh["start"] + z.get(G_START) + 32768 * z.get(G_START_C)
         end = sh["end"] + z.get(G_END) + 32768 * z.get(G_END_C)
@@ -234,7 +247,7 @@ class SF2Instrument:
 
         if pn.vibrato > 0:
             ramp = np.clip((t - 0.18) / 0.35, 0, 1)
-            vib = pn.vibrato * np.sin(2 * np.pi * pn.vib_rate * t + np.random.uniform(0, 6.28)) * ramp
+            vib = pn.vibrato * np.sin(2 * np.pi * pn.vib_rate * t + rng.uniform(0, 6.28)) * ramp
             step = step0 * 2.0 ** (vib / 1200.0)
             pos = np.concatenate([[0.0], np.cumsum(step)[:-1]])
         else:
@@ -247,7 +260,7 @@ class SF2Instrument:
         fr = (pos - i).astype(np.float32)
         y = data[i] * (1 - fr) + data[i + 1] * fr
 
-        # 音量包络（dB 线性）
+        # volume envelope (linear in dB)
         env_db = np.zeros(n)
         if D > 0:
             dd = np.clip((t - A - H) / D, 0, None) * 100.0
@@ -263,7 +276,7 @@ class SF2Instrument:
         gain = 10 ** (-att / 200.0) * (pn.vel / 127.0) ** 1.3
         y = y * (env * gain).astype(np.float32)
 
-        # 力度越小越暗（模拟真实乐器）
+        # quieter notes are darker, as on real instruments
         fc = 400 + 15000 * pn.brightness ** 2
         if fc < 14000 and n > 64:
             y = lowpass(y, fc, sr)

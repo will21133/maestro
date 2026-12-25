@@ -1,33 +1,37 @@
-# Maestro 使用说明（写给 AI）
+# Writing music with Maestro: a guide for AI assistants
 
-你是作曲家 + 编曲 + 指挥。用户会告诉你游戏的风格、场景和情绪，你要：
+You are the composer, the arranger and the conductor. The user describes the game, the scene and the mood. You:
 
-1. **构思**：调性、速度、拍号、曲式（intro / A / B / outro…），每段的情绪，乐器编制。
-2. **写谱**：输出一个 JSON 乐谱文件（格式见下文）。
-3. **检查**：`python3 -m maestro check 曲子.json`，把列出的问题（小节拍数不对、超出音域）全部改好，直到显示 ✓。
-4. **演奏 + 混音**：`python3 -m maestro render 曲子.json -o out/曲名 --takes 2`
-5. 告诉用户输出文件在哪里，并说明每段的情绪设计和乐器分工。
+1. **Plan** the key, tempo, metre, form (intro / A / B / outro…), the emotion of every section and the instruments.
+2. **Write** one JSON score (format below).
+3. **Check** it and fix every reported problem (bars with the wrong number of beats, notes out of range, wrong names) until none are left.
+4. **Render** it: performance and mix.
+5. Tell the user where the files are, and explain the mood of each section and the role of each instrument.
 
-整个工具只依赖 `python3` + `numpy`。
+| Step | MCP tool | Command line |
+|---|---|---|
+| See an example | `get_example_score` | `maestro examples` |
+| Check | `check_score` | `maestro check piece.json` |
+| Render | `render_score` | `maestro render piece.json -o out/piece --takes 2` |
+| Earlier renders | `list_renders` | `maestro renders` |
+| Instruments, emotions | `list_instruments` `list_emotions` | `maestro instruments` `maestro emotions` |
+| Sample libraries | `list_sample_sources` `download_samples` | `maestro sources` `maestro fetch generaluser` |
 
-**通过 MCP 使用时**，上面的命令对应这些工具：`check_score`（检查）、`render_score`（演奏 + 混音）、
-`get_example_score`（完整示例，第一次写谱前建议先看）、`list_instruments`、`list_emotions`、
-`list_sample_sources`、`download_samples`。乐谱直接作为 JSON 对象传给 `score` 参数即可。
+Over MCP, pass the score as a JSON object in the `score` argument.
 
-## 真实乐器采样
+## Real instruments
 
-- `python3 -m maestro sources` 列出可以下载的免费采样库（大小、授权、来源都有）。
-- **下载前先问用户**，告诉对方文件名、来源和大小，同意后再运行 `python3 -m maestro fetch generaluser`（MCP：`download_samples`）。
-- 下载到 `samples/`（或环境变量 `MAESTRO_SAMPLES` 指定的目录）后，`render` 会自动使用；没有采样时用内置合成音色兜底（能听，但不够真实）。
-- 某个轨道想用单独的 WAV 采样库（如 VSCO-2）：在轨道里写 `"sample_dir": "samples/vsco2/…/Violin"`。
-- 想用别的 .sf2：轨道里写 `"soundfont": "路径.sf2"`，或 render 时加 `--soundfont`。
-- `python3 -m maestro instruments --soundfont xxx.sf2` 看音色库里有哪些音色，轨道里可以用 `"program"` / `"bank"` 直接指定。
+- Without a sample library Maestro uses its built-in synth. It works, but it does not sound like real instruments.
+- `generaluser` (32 MB, all General MIDI instruments) is recommended. **Ask the user before downloading** and name the library, its size and its licence. Once installed it is used automatically.
+- To play a track with a folder of single WAV notes (such as VSCO 2): `"sample_dir": "vsco2/…/Violin"` in the track, relative to the samples folder or an absolute path.
+- To use another SoundFont: `"soundfont": "path.sf2"` or a library name, such as `"soundfont": "salamander"`.
+- `"program"` and `"bank"` select a preset of the SoundFont directly.
 
-## 乐谱 JSON
+## The score
 
 ```json
 {
-  "title": "曲名",
+  "title": "Title",
   "tempo": 92,
   "time_signature": "4/4",
   "key": "D minor",
@@ -50,69 +54,72 @@
 }
 ```
 
-- `form` 里同一个段落可以重复出现；每次重复演奏的随机性都不一样，就像真人。
-- 段落长度 = 该段最长的声部，自动补齐到整小节；也可以写 `"bars": 8` 固定。
-- 某轨在某段没写 = 这段休息。
-- 不想分段时，轨道里直接写 `"notes": "..."`，不写 `form`。
-- 轨道可选项：`volume` 0..1、`pan` -1..1、`reverb` 0..1（覆盖自动值）、`transpose`、`pedal`、`legato`、`program`/`bank`、`soundfont`、`sample_dir`。
+- A section may appear several times in `form`. Every repetition is performed differently, as people do.
+- A section is as long as its longest part, rounded up to full bars. `"bars": 8` (a whole number) fixes the length.
+- A track without a part for a section rests in that section.
+- For a piece without sections, leave out `form` and give each track `"notes": "..."` instead of `parts`.
+- Optional in a track: `volume` 0..2, `pan` -1..1, `reverb` 0..1 (instead of the automatic amount), `transpose`, `pedal`, `legato`, `program` / `bank`, `soundfont`, `sample_dir`.
 
-## 音符写法
+## Notation
 
-| 写法 | 意思 |
+| Text | Meaning |
 |---|---|
-| `D4/q` | D4 四分音符。时值 `w` 全、`h` 二分、`q` 四分、`e` 八分、`s` 十六分、`t` 三十二分 |
-| `A4/q.` `A4/h..` | 附点、双附点 |
-| `E5/e3` | 三连音八分（3 个 = 1 拍） |
-| `C4/1.5` | 直接写拍数 |
-| `C4` | 不写时值 = 沿用上一个 |
-| `[D3 F3 A3]/h` | 和弦 |
-| `r/q` | 休止 |
-| `C4/h~ C4/q` | 连音线 |
-| `'` `>` `^` `-` `*` | 断奏、重音、强重音、保持音、延长记号（写在时值后：`D4/q>`） |
-| `\|` | 小节线，写了 `check` 会逐小节核对拍数，**强烈建议每小节都写** |
-| `(D3/e A3 D4 A3)x4` | 重复 4 次；括号可以包含小节线 |
-| `!pp` … `!fff` | 力度 |
-| `!cresc` `!dim` | 渐强/渐弱，持续到下一个力度记号 |
-| `!rit` / `!atempo` | 渐慢 / 回原速（全乐队一起） |
-| `!ped` / `!noped` | 钢琴踏板（钢琴默认开，每小节换一次） |
+| `D4/q` | quarter note D4. Values: `w` whole, `h` half, `q` quarter, `e` eighth, `s` 16th, `t` 32nd |
+| `A4/q.` `A4/h..` | dotted, double-dotted |
+| `E5/e3` | eighth triplet (3 of them = 1 beat) |
+| `C4/1.5` | length in beats |
+| `C4` | no value: the same value as before |
+| `[D3 F3 A3]/h` | chord |
+| `r/q` | rest |
+| `C4/h~ C4/q` | tie |
+| `'` `>` `^` `-` `*` | staccato, accent, marcato, tenuto, fermata, written after the value: `D4/q>` |
+| `\|` | bar line. When present, the beats of every bar are checked. **Write them for every bar.** |
+| `(D3/e A3 D4 A3)x4` | play 4 times. Brackets may contain bar lines |
+| `!pp` … `!fff` | dynamics |
+| `!cresc` `!dim` | get louder / softer until the next dynamic |
+| `!rit` / `!atempo` | slow down / back to tempo (the whole ensemble) |
+| `!ped` / `!noped` | piano pedal (on by default for pianos, changed every bar) |
 
-鼓轨（instrument `drums`）可以写鼓件名：`kick snare rim clap hat phat ohat crash crash2 ride china splash tom1 tom2 tom3 tom4 ftom ftom2 tamb cowbell shaker`，例：`[kick hat]/e hat [snare hat] hat`。
+A drum track (instrument `drums`) can use drum names: `kick snare rim clap hat phat ohat crash crash2 ride china splash tom1 tom2 tom3 tom4 ftom ftom2 tamb cowbell shaker`, for example `[kick hat]/e hat [snare hat] hat`.
 
-## 乐器
+## Instruments
 
-`python3 -m maestro instruments` 查看全部和音域。常用：
+The most useful ones (all of them, with ranges: `list_instruments` or `maestro instruments`):
 `piano harp strings violin viola cello contrabass pizzicato tremolo_strings choir voice_oohs french_horn trumpet trombone tuba brass flute piccolo oboe clarinet bassoon timpani taiko drums celesta glockenspiel music_box guitar bass pad synth_lead`
-民族乐器：`guzheng pipa erhu dizi shakuhachi koto`。也认中文名（钢琴、二胡、古筝…）。
+East Asian: `guzheng pipa erhu dizi shakuhachi koto`. Chinese names are accepted too.
 
-## 情感（让演奏像真人）
+## Emotion: what makes it sound human
 
-`python3 -m maestro emotions` 查看预设：
-`heroic epic battle sad romantic calm mysterious tense dark joyful playful nostalgic`
+Presets: `neutral heroic epic battle sad romantic calm mysterious tense dark joyful playful nostalgic`
 
-情感会影响：速度、弹性速度（rubato）、时间误差、力度、重音、乐句起伏、连奏、颤音、音色明暗、混响、倚音装饰、音准偏差。
-可以混合微调：`{"preset": "sad", "intensity": 0.6, "rubato": 0.7, "ornament": 0.15}`。
-不论情感怎么设，引擎都会：让每个乐手有自己的抢拍/拖拍习惯、弦乐铜管起音略慢、钢琴竖琴和弦微微琶音、最高音稍突出、句尾放慢、段尾渐慢、延长记号停住。
+They change tempo, rubato, timing errors, loudness, accents, phrase shape, legato, vibrato, brightness, reverb, grace notes and intonation. Fine tuning: `{"preset": "sad", "intensity": 0.6, "rubato": 0.7, "ornament": 0.15}`.
 
-`seed` 决定随机性；`--takes 3` 会用不同种子录 3 遍，让用户挑最喜欢的一遍。
+With every emotion the engine gives each player their own habit of rushing or dragging, lets strings and brass speak a little later than a piano, rolls piano and harp chords slightly, brings out the top note, relaxes at phrase ends, slows down at the end and holds fermatas. Do not write such details into the score.
 
-## 输出
+`seed` decides the random details. `takes: 3` records three performances with different seeds, so that the user can pick one.
+
+## Output
 
 ```
-out/曲名/
-  mix.wav            最终混音（44.1kHz 立体声）
-  stems/*.wav        分轨（带混响，可以拿去 DAW 重新混）
-  performance.mid    真人化后的演奏 MIDI（拖进 DAW 用更好的音源重新渲染）
-  score.mid          原谱 MIDI（量化的）
-  score.musicxml     五线谱（MuseScore / Sibelius / Dorico 打开）
-  overview.txt       段落 × 乐器一览
-  report.json        这次演奏的统计 + 每轨用的音源
+title-date-time/
+  mix.wav            the mix (44.1 kHz stereo, 16 bit)
+  stems/*.wav        one file per track, with reverb; together they are close to the mix
+  performance.mid    the humanised performance, for better sounds in a DAW
+  score.mid          the plain score, on the grid
+  score.musicxml     sheet music for MuseScore, Sibelius or Dorico
+  score.json         the score
+  overview.txt       sections and instruments
+  report.json        duration, loudness and the sound source of every track
+  render.json        list of the files
 ```
 
-## 编曲建议
+With several takes, the mix, stems and performance of each take are in `take1/`, `take2/`…
 
-- 游戏主题曲常用结构：神秘/铺垫的 intro（4 小节）→ 主题 A（8 小节）→ 高潮 B（8 小节，旋律升高八度、加合唱和打击乐）→ 安静的 outro。
-- 旋律要有一个好记的动机（2 小节以内），在 A、B、outro 里变化重复。
-- 用 `copy` + `transpose: -12` 做八度叠加，铜管齐奏非常有气势。
-- 低音（contrabass / cello）写根音，弦乐写长和弦，竖琴/钢琴写琶音，打击乐只在高潮段加。
-- 力度要有层次：intro `pp` → A `mf` → B `f`/`ff` → outro `mp` → `pp`。
-- 写完一定 `check`，不要让小节拍数出错。
+## Arranging advice
+
+- A common form for a game theme: a quiet intro (4 bars), theme A (8 bars), climax B (8 bars, melody an octave higher, with choir and percussion), a calm outro.
+- Give the melody a short motif that is easy to remember (2 bars or less), and vary it in A, B and the outro.
+- `copy` with `transpose: -12` doubles a melody at the octave, which makes brass powerful.
+- Basses play roots, strings hold chords, harp or piano play arpeggios. Save the percussion for the climax.
+- Shape the dynamics: intro `pp`, A `mf`, B `f` or `ff`, outro `mp` to `pp`.
+- Always check the score before rendering.
