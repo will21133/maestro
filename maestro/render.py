@@ -12,6 +12,7 @@ from .sf2 import SF2Instrument, SoundFont, highpass, lowpass
 from .wavlib import WavFolderInstrument, write_wav
 
 SR = 44100
+TARGET_LUFS = -16.0        # usual level for music in games and on streaming services
 PRE = 0.25     # silence at the start (seconds), room for grace notes and early entries
 
 REVERB_FAMILY = {"drums": 0.55, "drums_pitched": 0.8, "bass": 0.5, "keys": 0.9, "strings": 1.15,
@@ -197,6 +198,12 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
         log("  " + T("mastering", "母带处理"))
         mix, gain = _master(master, sr)
         del master
+        # All pieces come out equally loud. Quiet ones with high peaks stay below the target: no hard limiting.
+        level = loudness(mix, sr)
+        trim = np.float32(min(1.0, 10 ** ((TARGET_LUFS - level) / 20)))
+        mix *= trim
+        gain = gain * trim
+        level += 20 * float(np.log10(trim))
         length = _trimmed_length(mix, sr)
         if raw_stems:
             # Stems follow the gain of the bus compressor, so that together they sound like the mix.
@@ -216,7 +223,7 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
                 os.remove(path)
     mix = _fade(mix, length, sr)
     info = {"sound_sources": sources, "using_real_samples": real, "stem_files": files if stems_dir else {},
-            "loudness_lufs": round(loudness(mix, sr), 1),
+            "loudness_lufs": round(level, 1),
             "peak_dbfs": round(20 * np.log10(float(np.max(np.abs(mix))) + 1e-9), 1)}
     return mix, info
 

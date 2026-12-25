@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Maestro</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="/icon.svg" alt="" width="26" height="26"><span>Maestro</span></div>
+  <nav aria-label="Maestro">
+    <button type="button" data-view="studio" data-t="studio"></button>
+    <button type="button" data-view="sounds" data-t="sounds"></button>
+    <button type="button" data-view="connect" data-t="connect"></button>
+  </nav>
+  <div class="top-end">
+    <label class="sr" for="lang" data-t="language"></label>
+    <select id="lang"><option value="en">English</option><option value="zh">简体中文</option></select>
+    <button type="button" id="quit" class="quiet" data-t="quit"></button>
+  </div>
+</header>
+
+<p id="offline" class="banner" role="alert" hidden data-t="offline"></p>
+
+<main id="studio" class="view studio" hidden>
+  <aside>
+    <div class="row">
+      <button type="button" id="open-file" data-t="openFile"></button>
+      <button type="button" id="paste" data-t="paste"></button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <section>
+      <h2 data-t="examples"></h2>
+      <ul id="examples" class="list"></ul>
+    </section>
+    <section>
+      <h2 data-t="earlier"></h2>
+      <ul id="renders" class="list"></ul>
+    </section>
+  </aside>
+
+  <div class="work" id="work" hidden>
+    <div class="title">
+      <h1 id="title"></h1>
+      <p id="meta" class="muted"></p>
+    </div>
+
+    <p id="score-error" class="banner" role="alert" hidden></p>
+
+    <div class="timeline-box">
+      <div id="timeline" class="timeline"></div>
+    </div>
+
+    <div id="problems" class="problems" hidden>
+      <h2 data-t="problems"></h2>
+      <ul></ul>
+    </div>
+
+    <fieldset class="settings">
+      <legend data-t="performance"></legend>
+      <div id="sections" class="fields"></div>
+      <div class="fields">
+        <label><span data-t="tempo"></span><input type="number" id="tempo" min="20" max="400" step="1"></label>
+        <label><span data-t="seed"></span>
+          <span class="joined"><input type="number" id="seed" min="0" step="1"><button type="button" id="new-seed" data-t="newSeed"></button></span></label>
+        <label><span data-t="takes"></span><select id="takes"></select></label>
+        <button type="button" id="reset" class="quiet" data-t="reset" hidden></button>
+        <button type="button" id="render" class="primary" data-t="render"></button>
+      </div>
+      <p class="muted small" id="seed-note" data-t="seedNote"></p>
+    </fieldset>
+
+    <div id="job" class="job" hidden>
+      <div class="row"><strong id="job-text"></strong><span id="job-step" class="muted"></span>
+        <button type="button" id="job-cancel" data-t="cancel"></button></div>
+      <progress id="job-bar" max="1" value="0"></progress>
+    </div>
+    <p id="job-error" class="banner" role="alert" hidden></p>
+
+    <section id="result" class="result" hidden>
+      <div class="row player">
+        <button type="button" id="play" class="play" aria-label="">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M7 4.5v15l12.5-7.5z"/><path class="icon-pause" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>
+        </button>
+        <span id="time" class="time">0:00</span>
+        <input type="range" id="seek" min="0" max="1" step="0.01" value="0">
+        <span id="length" class="time">0:00</span>
+        <select id="take" hidden></select>
+      </div>
+      <p id="listen-note" class="muted small"></p>
+      <div class="row downloads">
+        <span data-t="download" class="muted"></span>
+        <a id="dl-wav" data-t="dlWav"></a>
+        <a id="dl-perf" data-t="dlPerf"></a>
+        <a id="dl-midi" data-t="dlMidi"></a>
+        <a id="dl-xml" data-t="dlXml"></a>
+        <a id="dl-json" data-t="dlJson"></a>
+        <button type="button" id="open-folder" data-t="openFolder"></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="sounds" class="view page" hidden>
+  <h1 data-t="sounds"></h1>
+  <p data-t="soundsIntro"></p>
+  <div id="download-job" class="job" hidden>
+    <div class="row"><strong id="download-text"></strong><span id="download-step" class="muted"></span>
+      <button type="button" id="download-cancel" data-t="cancel"></button></div>
+    <progress id="download-bar" max="1" value="0"></progress>
+  </div>
+  <p id="download-error" class="banner" role="alert" hidden></p>
+  <ul id="sources" class="cards"></ul>
+  <p class="muted small"><span data-t="samplesFolder"></span> <code id="samples-folder"></code></p>
+</main>
+
+<main id="connect" class="view page" hidden>
+  <h1 data-t="connect"></h1>
+  <p data-t="connectIntro"></p>
+  <p id="connect-warning" class="banner" hidden></p>
+  <div id="clients"></div>
+  <h2 data-t="tryIt"></h2>
+  <div class="code"><pre id="prompt"></pre><button type="button" id="copy-prompt" data-t="copy"></button></div>
+</main>
+
+<dialog id="paste-dialog">
+  <form method="dialog">
+    <h2 data-t="pasteTitle"></h2>
+    <label class="sr" for="paste-text" data-t="pasteTitle"></label>
+    <textarea id="paste-text" spellcheck="false" rows="14"></textarea>
+    <p id="paste-error" class="banner" role="alert" hidden></p>
+    <div class="row end">
+      <button type="button" id="paste-cancel" data-t="cancel"></button>
+      <button type="button" id="paste-ok" class="primary" data-t="useScore"></button>
+    </div>
+  </form>
+</dialog>
+<script src="/app.js"></script>
+</body>
+</html>
