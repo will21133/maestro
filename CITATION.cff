@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Maestro in your work, please cite it as below."
+title: "Maestro: game music from JSON scores, with humanised performance and an MCP server"
+type: software
+authors:
+  - alias: will21133
+repository-code: "https://github.com/will21133/maestro"
+url: "https://github.com/will21133/maestro"
+license: MIT
+version: 0.2.0
+date-released: 2026-12-25
+keywords:
+  - game music
+  - algorithmic composition
+  - expressive performance
+  - large language models
+  - Model Context Protocol
+  - SoundFont
+  - MusicXML
