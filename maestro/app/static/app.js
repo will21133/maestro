@@ -649,6 +649,8 @@ async function start() {
   $("takes").replaceChildren(...[1, 2, 3, 5, 8].filter((n) => n <= S.app.max_takes).map((n) => el("option", { value: n }, n)));
   drawSources();
   drawConnect();
+  drawExamples();
+  drawRenders().catch(() => {});
   const first = S.app.examples[0];
   await loadScore((await api("/api/examples/" + first.id)).score, "example:" + first.id);
   for (const job of S.app.jobs) (job.kind === "render" ? followRender(job) : followDownload(job)).catch(() => {});

@@ -9,7 +9,7 @@ import zlib
 
 import numpy as np
 
-BARS = [(12, 26, 12), (22.5, 18, 28), (33, 11, 42), (43.5, 21, 22)]       # x, y, height in a 64 x 64 square
+BARS = [(13.25, 26, 12), (23.75, 18, 28), (34.25, 11, 42), (44.75, 21, 22)]       # x, y, height in a 64 x 64 square
 
 
 def rounded(size, x, y, w, h, r):

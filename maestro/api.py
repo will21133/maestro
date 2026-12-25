@@ -138,8 +138,13 @@ def _check_target(out):
 def _publish(work, out):
     """Moves the finished render into place."""
     if not os.path.isdir(out):
-        os.replace(work, out)
-        return
+        for attempt in range(10):
+            try:
+                return os.replace(work, out)
+            except PermissionError:        # on Windows a virus scanner may still be reading the new files
+                if attempt == 9:
+                    raise
+                time.sleep(0.3)
     old = _read_manifest(out)
     for rel in (old or {}).get("files", []):          # only files that Maestro wrote itself
         path = os.path.join(out, *rel.split("/"))

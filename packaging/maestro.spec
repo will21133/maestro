@@ -18,6 +18,7 @@ data = [(os.path.join(ROOT, "maestro", "AI_GUIDE*.md"), "maestro"),
 icon = os.path.join(ROOT, "build", "icon.icns" if sys.platform == "darwin" else "icon.ico")
 
 a = Analysis([os.path.join(SPECPATH, "entry.py")], pathex=[ROOT], datas=data,
+             hiddenimports=["secrets"],          # numpy.random needs it, but PyInstaller cannot see that
              excludes=["tkinter", "unittest", "pydoc", "PIL", "setuptools", "pip", "numpy.f2py", "numpy.testing"])
 pyz = PYZ(a.pure)
 

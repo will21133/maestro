@@ -141,6 +141,18 @@ class App(unittest.TestCase):
         self.assertEqual(api.list_renders(), before)
         self.assertEqual([f for f in os.listdir(api.output_root()) if f.startswith(".maestro")] if before else [], [])
 
+    def test_unused_background_app_stops(self):
+        app, limit = server.create(0, background=True), server.IDLE_SECONDS
+        try:
+            server.IDLE_SECONDS = 0.3
+            started = time.monotonic()
+            threading.Thread(target=app.watch_idle, args=(0.05,), daemon=True).start()
+            app.serve_forever(poll_interval=0.05)          # returns when the app stops itself
+            self.assertGreaterEqual(time.monotonic() - started, 0.25)
+        finally:
+            server.IDLE_SECONDS = limit
+            app.server_close()
+
     def test_port_fallback(self):
         second = server.create(self.app.port)
         self.assertNotEqual(second.port, self.app.port)

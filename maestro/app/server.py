@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import socketserver
 import subprocess
 import sys
 import threading
@@ -55,6 +56,11 @@ class App(ThreadingHTTPServer):
         self.hosts = {f"127.0.0.1:{self.port}", f"localhost:{self.port}"}
         self.url = f"http://127.0.0.1:{self.port}/"
 
+    def server_bind(self):
+        # HTTPServer also looks up the full host name here, which can take many seconds on some networks
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = "127.0.0.1", self.server_address[1]
+
     def handle_error(self, request, client_address):
         if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             super().handle_error(request, client_address)
@@ -64,9 +70,9 @@ class App(ThreadingHTTPServer):
             job.cancel.set()
         threading.Thread(target=self.shutdown, daemon=True).start()
 
-    def watch_idle(self):
+    def watch_idle(self, poll=20):
         while True:
-            time.sleep(20)
+            time.sleep(poll)
             if not self.jobs.active() and time.monotonic() - self.last_used > IDLE_SECONDS:
                 return self.quit()
 
