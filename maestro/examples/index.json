@@ -1,0 +1,32 @@
+[
+  {
+    "id": "lantern_village",
+    "title": "Lantern Village",
+    "en": "A warm waltz for a village or shop. 7 instruments, 3/4.",
+    "zh": "温暖的圆舞曲，适合村庄或商店。7 件乐器，3/4 拍。"
+  },
+  {
+    "id": "bamboo_rain",
+    "title": "Bamboo Rain",
+    "en": "Calm music with guzheng, dizi and erhu, in a pentatonic scale.",
+    "zh": "古筝、笛子和二胡的平静音乐，五声音阶。"
+  },
+  {
+    "id": "drowned_library",
+    "title": "The Drowned Library",
+    "en": "Slow and mysterious, for a dungeon or a puzzle room.",
+    "zh": "缓慢而神秘，适合地下城或解谜场景。"
+  },
+  {
+    "id": "iron_tide",
+    "title": "Iron Tide",
+    "en": "Fast battle music with brass, choir and drums.",
+    "zh": "快速的战斗音乐，铜管、合唱和鼓。"
+  },
+  {
+    "id": "hero_theme",
+    "title": "Ashen Crown — Main Theme",
+    "en": "An orchestral main theme that grows from a quiet intro to a full climax. 11 instruments.",
+    "zh": "管弦乐主题曲，从安静的前奏推进到高潮。11 件乐器。"
+  }
+]

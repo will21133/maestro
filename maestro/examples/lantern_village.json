@@ -1,0 +1,75 @@
+{
+  "title": "Lantern Village",
+  "tempo": 112,
+  "time_signature": "3/4",
+  "key": "G major",
+  "seed": 11,
+  "emotion": "nostalgic",
+  "form": ["intro", "A", "B", "A2", "outro"],
+  "sections": {
+    "intro": {"emotion": "calm", "dynamic": "p"},
+    "A": {"emotion": "nostalgic", "dynamic": "mp"},
+    "B": {"emotion": {"preset": "romantic", "intensity": 0.7}, "dynamic": "mf"},
+    "A2": {"emotion": "joyful", "dynamic": "mf"},
+    "outro": {"emotion": "nostalgic", "dynamic": "p", "rit": true}
+  },
+  "tracks": [
+    {
+      "name": "Guitar", "instrument": "nylon_guitar", "pan": -0.3, "volume": 0.9,
+      "parts": {
+        "intro": "G2/q [B3 D4] [B3 D4] | C3/q [E3 G3] [E3 G3] | G2/q [B3 D4] [B3 D4] | D3/q [F#3 C4] [F#3 C4]",
+        "A": "G2/q [B3 D4] [B3 D4] | E2/q [G3 B3] [G3 B3] | C3/q [E3 G3] [E3 G3] | D3/q [F#3 A3] [F#3 A3] | G2/q [B3 D4] [B3 D4] | E2/q [G3 B3] [G3 B3] | D3/q [F#3 C4] [F#3 C4] | G2/q [B3 D4] [B3 D4]",
+        "B": "C3/q [E3 G3] [E3 G3] | D3/q [F#3 A3] [F#3 A3] | B2/q [D4 F#4] [D4 F#4] | E2/q [G3 B3] [G3 B3] | C3/q [E3 G3] [E3 G3] | G2/q [B3 D4] [B3 D4] | A2/q [C4 E4] [C4 E4] | D3/q [F#3 C4] [F#3 C4]",
+        "A2": "G2/q [B3 D4] [B3 D4] | E2/q [G3 B3] [G3 B3] | C3/q [E3 G3] [E3 G3] | D3/q [F#3 A3] [F#3 A3] | G2/q [B3 D4] [B3 D4] | E2/q [G3 B3] [G3 B3] | D3/q [F#3 C4] [F#3 C4] | G2/q [B3 D4] [B3 D4]",
+        "outro": "G2/q [B3 D4] [B3 D4] | C3/q [E3 G3] [E3 G3] | D3/q [F#3 C4] [F#3 C4] | G2/e D3 G3 B3 D4/q*"
+      }
+    },
+    {
+      "name": "Music Box", "instrument": "music_box", "pan": 0.35, "volume": 0.5,
+      "parts": {
+        "intro": "D6/q. E6/e D6/q | C6/h. | B5/q D6/q G6/q | F#6/h.",
+        "A2": "r/h. | r/q G5/e B5 E6/q | r/h. | r/q F#5/e A5 D6/q | r/h. | r/q G5/e B5 E6/q | r/h. | r/q G5/e B5 D6/q",
+        "outro": "r/h. | r/h. | r/h. | r/h G6/q*"
+      }
+    },
+    {
+      "name": "Flute", "instrument": "flute", "pan": 0.1, "volume": 0.85,
+      "parts": {
+        "A": "D5/q. E5/e D5/q | B4/h G4/q | E5/q. D5/e C5/q | A4/h. | D5/q. E5/e D5/q | G5/h E5/q | C5/q B4/q A4/q | G4/h.",
+        "B": "E5/q G5/q E5/q | F#5/h D5/q | D5/q F#5/q D5/q | E5/h B4/q | C5/q E5/q G5/q | D5/h B4/q | C5/q. B4/e A4/q | !cresc A4/q B4/q C5/q",
+        "A2": "!mf D5/q. E5/e D5/q | B5/h G5/q | E5/q. D5/e C5/q | A5/h. | D5/q. E5/e D5/q | G5/h E5/q | C5/q B4/q A4/q | G4/h.",
+        "outro": "!p B4/h D5/q | E5/h C5/q | !dim A4/h. | G4/h.*"
+      }
+    },
+    {
+      "name": "Violin", "instrument": "violin", "pan": -0.15, "volume": 0.6,
+      "parts": {
+        "B": "!mp G4/h. | A4/h. | F#4/h. | G4/h. | E4/h G4/q | G4/h. | E4/h. | F#4/h.",
+        "A2": "!mp B4/h. | G4/h. | G4/h. | F#4/h. | B4/h. | B4/h. | F#4/h. | D4/h."
+      }
+    },
+    {
+      "name": "Strings", "instrument": "strings", "pan": 0.0, "volume": 0.4,
+      "parts": {
+        "B": "[C4 E4 G4]/h. | [A3 D4 F#4]/h. | [B3 D4 F#4]/h. | [B3 E4 G4]/h. | [C4 E4 G4]/h. | [B3 D4 G4]/h. | [C4 E4 A4]/h. | [C4 D4 F#4]/h.",
+        "A2": "[B3 D4 G4]/h. | [B3 E4 G4]/h. | [C4 E4 G4]/h. | [A3 D4 F#4]/h. | [B3 D4 G4]/h. | [B3 E4 G4]/h. | [C4 D4 F#4]/h. | [B3 D4 G4]/h.",
+        "outro": "!pp [B3 D4 G4]/h. | [C4 E4 G4]/h. | [C4 D4 F#4]/h. | [B3 D4 G4]/h.*"
+      }
+    },
+    {
+      "name": "Bass", "instrument": "acoustic_bass", "pan": 0.1, "volume": 0.7,
+      "parts": {
+        "A": "G2/h. | E2/h. | C3/h. | D3/h. | G2/h. | E2/h. | D3/h. | G2/h.",
+        "B": "C3/h. | D3/h. | B2/h. | E2/h. | C3/h. | G2/h. | A2/h. | D3/h.",
+        "A2": "G2/h. | E2/h. | C3/h. | D3/h. | G2/h. | E2/h. | D3/h. | G2/h.",
+        "outro": "G2/h. | C3/h. | D3/h. | G2/h.*"
+      }
+    },
+    {
+      "name": "Percussion", "instrument": "drums", "volume": 0.35,
+      "parts": {
+        "A2": "!p (tamb/q shaker/q shaker/q |)x8"
+      }
+    }
+  ]
+}

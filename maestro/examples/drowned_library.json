@@ -1,0 +1,78 @@
+{
+  "title": "The Drowned Library",
+  "tempo": 70,
+  "time_signature": "4/4",
+  "key": "C minor",
+  "seed": 5,
+  "emotion": "mysterious",
+  "form": ["intro", "A", "B", "outro"],
+  "sections": {
+    "intro": {"emotion": "mysterious", "dynamic": "pp"},
+    "A": {"emotion": {"preset": "mysterious", "intensity": 0.8}, "dynamic": "p"},
+    "B": {"emotion": "tense", "dynamic": "mp"},
+    "outro": {"emotion": "mysterious", "dynamic": "pp", "rit": true}
+  },
+  "tracks": [
+    {
+      "name": "Celesta", "instrument": "celesta", "pan": 0.35, "volume": 0.8,
+      "parts": {
+        "intro": "C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | Db5/e Ab5 F5 Ab5 C6 Ab5 F5 Ab5 | C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | D5/e B5 G5 B5 D6 B5 G5 D5",
+        "A": "C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | Db5/e Ab5 F5 Ab5 C6 Ab5 F5 Ab5 | Db5/e Ab5 F5 Ab5 C6 Ab5 F5 Ab5 | C5/e Ab5 F5 Ab5 C6 Ab5 F5 Ab5 | C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | C5/e Ab5 Eb5 Ab5 C6 Ab5 Eb5 Ab5 | D5/e B5 G5 B5 D6 B5 G5 D5",
+        "outro": "C5/e G5 Eb5 G5 C6 G5 Eb5 G5 | Db5/e Ab5 F5 Ab5 C6 Ab5 F5 Ab5 | C5/e G5 Eb5 G5 C6/h | r/h G6/h*"
+      }
+    },
+    {
+      "name": "Voices", "instrument": "voice_oohs", "pan": 0.0, "volume": 0.5,
+      "parts": {
+        "A": "[C4 Eb4 G4]/w | [C4 Eb4 G4]/w | [Db4 F4 Ab4]/w | [Db4 F4 Ab4]/w | [C4 F4 Ab4]/w | [C4 Eb4 G4]/w | [C4 Eb4 Ab4]/w | [B3 D4 G4]/w",
+        "B": "!cresc [C4 F4 Ab4]/w | [Db4 F4 Ab4]/w | [C4 Eb4 Ab4]/w | [B3 D4 G4]/w",
+        "outro": "!pp [C4 Eb4 G4]/w | [Db4 F4 Ab4]/w | [C4 Eb4 G4]/w | [C4 Eb4 G4]/w*"
+      }
+    },
+    {
+      "name": "Clarinet", "instrument": "clarinet", "pan": -0.2, "volume": 0.85,
+      "parts": {
+        "A": "r/q Eb4/q G4/q C5/q | B4/h. G4/q | Ab4/q. F4/e Db4/h | r/q C4/q Db4/q F4/q | Ab4/h. G4/q | G4/h Eb4/h | C5/q. Bb4/e Ab4/q Eb4/q | !dim D4/h. r/q",
+        "outro": "r/w | r/w | !pp Eb4/h. D4/q | C4/w*"
+      }
+    },
+    {
+      "name": "Cello", "instrument": "cello", "pan": 0.25, "volume": 0.85,
+      "parts": {
+        "B": "!mf C3/h. F3/q | Ab3/h F3/h | Eb3/q. F3/e Ab3/q C4/q | !cresc B3/w"
+      }
+    },
+    {
+      "name": "Tremolo", "instrument": "tremolo_strings", "pan": -0.3, "volume": 0.4,
+      "parts": {
+        "intro": "r/w | r/w | !pp !cresc [C4 G4]/w | !p [B3 G4]/w",
+        "B": "!p !cresc [C4 F4 Ab4]/w | [Db4 F4 Ab4]/w | [C4 Eb4 Ab4]/w | !f [B3 D4 G4]/w"
+      }
+    },
+    {
+      "name": "Harp", "instrument": "harp", "pan": -0.4, "volume": 0.7,
+      "parts": {
+        "intro": "C3/w | r/w | C3/w | r/w",
+        "B": "F2/e C3 F3 Ab3 C4/h | Db3/e Ab3 Db4 F4 Ab4/h | Ab2/e Eb3 Ab3 C4 Eb4/h | G2/e D3 G3 B3 D4/h",
+        "outro": "r/w | r/w | r/w | C3/e G3 C4 Eb4 G4/h*"
+      }
+    },
+    {
+      "name": "Contrabass", "instrument": "contrabass", "pan": 0.1, "volume": 0.85,
+      "parts": {
+        "intro": "C2/w | Db2/w | C2/w | G1/w",
+        "A": "C2/w | C2/w | Db2/w | Db2/w | F1/w | C2/w | Ab1/w | G1/w",
+        "B": "F1/w | Db2/w | Ab1/w | G1/w",
+        "outro": "C2/w | Db2/w | C2/w | C2/w*"
+      }
+    },
+    {
+      "name": "Timpani", "instrument": "timpani", "pan": 0.0, "volume": 0.6,
+      "parts": {
+        "intro": "!pp C2/q r/q r/h | r/w | r/w | r/w",
+        "B": "r/w | r/w | r/w | !pp !cresc (G2/s)x16",
+        "outro": "!pp C2/q r/q r/h | r/w | r/w | r/w"
+      }
+    }
+  ]
+}

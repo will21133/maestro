@@ -1,0 +1,63 @@
+{
+  "title": "Bamboo Rain",
+  "tempo": 76,
+  "time_signature": "4/4",
+  "key": "D major",
+  "seed": 31,
+  "emotion": "calm",
+  "form": ["intro", "A", "B", "coda"],
+  "sections": {
+    "intro": {"emotion": "calm", "dynamic": "p"},
+    "A": {"emotion": {"preset": "calm", "rubato": 0.45}, "dynamic": "mp"},
+    "B": {"emotion": {"preset": "romantic", "intensity": 0.7, "ornament": 0.2}, "dynamic": "mf"},
+    "coda": {"emotion": "nostalgic", "dynamic": "p", "rit": true}
+  },
+  "tracks": [
+    {
+      "name": "Guzheng", "instrument": "guzheng", "pan": -0.3, "volume": 0.95,
+      "parts": {
+        "intro": "D3/e A3 D4 E4 F#4 A4 F#4 D4 | [D4 A4]/q E5/e F#5 A5/h",
+        "A": "D3/e A3 D4 E4 F#4 A4 F#4 D4 | D3/e A3 D4 E4 F#4 A4 F#4 D4 | B2/e F#3 B3 D4 F#4 B4 F#4 D4 | A2/e E3 A3 B3 E4 A4 E4 B3 | G2/e D3 B3 D4 E4 B4 E4 D4 | D3/e A3 D4 E4 F#4 A4 F#4 D4 | E3/e B3 E4 F#4 B4 E5 B4 F#4 | A2/e E3 A3 B3 E4 A4 E4 B3",
+        "B": "G2/e D3 B3 D4 E4 B4 E4 D4 | A2/e E3 A3 B3 E4 A4 E4 B3 | D3/e A3 D4 E4 F#4 A4 F#4 D4 | B2/e F#3 B3 D4 F#4 B4 F#4 D4 | G2/e D3 B3 D4 E4 B4 E4 D4 | D3/e A3 D4 E4 F#4 A4 F#4 D4 | E3/e B3 E4 B4 A2/e E3 A3 E4 | D3/e A3 D4 E4 F#4 A4 F#4 D4",
+        "coda": "G2/e D3 B3 D4 E4 B4 E4 D4 | D3/s A3 D4 E4 F#4 A4 D5 E5 F#5/h*"
+      }
+    },
+    {
+      "name": "Dizi", "instrument": "dizi", "pan": 0.25, "volume": 0.75,
+      "parts": {
+        "A": "A5/q. B5/e A5/q F#5/q | E5/e F#5/e D5/h. | D5/q. E5/e F#5/q A5/q | E5/w | B5/q. D6/e B5/q A5/q | F#5/q. A5/e F#5/q D5/q | E5/q. F#5/e E5/q B4/q | !dim A4/h. r/q",
+        "B": "r/w | r/h !p A5/e B5 D6 E6 | D6/h. r/q | r/w | r/w | r/h !p A5/e B5 D6 F#6 | E6/h. r/q | D6/w",
+        "coda": "!p B5/h A5/h | F#5/w*"
+      }
+    },
+    {
+      "name": "Erhu", "instrument": "erhu", "pan": 0.0, "volume": 0.8,
+      "parts": {
+        "B": "D5/q. E5/e D5/q B4/q | A4/h E5/h | F#5/q. E5/e F#5/q A5/q | F#5/h. D5/q | !f B5/q. A5/e B5/q D6/q | A5/h F#5/h | !mp E5/q. F#5/e E5/q B4/q | D5/w"
+      }
+    },
+    {
+      "name": "Strings", "instrument": "slow_strings", "pan": 0.1, "volume": 0.4,
+      "parts": {
+        "A": "!p [A3 D4 F#4]/w | [A3 D4 F#4]/w | [B3 D4 F#4]/w | [A3 B3 E4]/w | [B3 D4 E4]/w | [A3 D4 F#4]/w | [B3 E4 F#4]/w | [A3 B3 E4]/w",
+        "B": "!mp [B3 D4 E4]/w | [A3 B3 E4]/w | [A3 D4 F#4]/w | [B3 D4 F#4]/w | [B3 D4 E4]/w | [A3 D4 F#4]/w | [B3 E4]/h [A3 E4]/h | [A3 D4 F#4]/w",
+        "coda": "!pp [B3 D4 E4]/w | [A3 D4 F#4]/w*"
+      }
+    },
+    {
+      "name": "Contrabass", "instrument": "contrabass", "pan": 0.15, "volume": 0.7,
+      "parts": {
+        "A": "D2/w | D2/w | B1/w | A1/w | G1/w | D2/w | E2/w | A1/w",
+        "B": "G1/w | A1/w | D2/w | B1/w | G1/w | D2/w | E2/h A1/h | D2/w",
+        "coda": "G1/w | D2/w*"
+      }
+    },
+    {
+      "name": "Chimes", "instrument": "glockenspiel", "pan": 0.45, "volume": 0.3,
+      "parts": {
+        "intro": "r/w | r/h r/q A6/q",
+        "coda": "r/w | r/h D7/h*"
+      }
+    }
+  ]
+}

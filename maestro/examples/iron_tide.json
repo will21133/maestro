@@ -1,0 +1,105 @@
+{
+  "title": "Iron Tide",
+  "tempo": 152,
+  "time_signature": "4/4",
+  "key": "E minor",
+  "seed": 23,
+  "emotion": "battle",
+  "form": ["intro", "A", "B", "bridge", "B", "end"],
+  "sections": {
+    "intro": {"emotion": "tense", "dynamic": "mp"},
+    "A": {"emotion": "battle", "dynamic": "mf"},
+    "B": {"emotion": {"preset": "epic", "intensity": 0.9, "rubato": 0.05}, "dynamic": "f"},
+    "bridge": {"emotion": "dark", "dynamic": "mp", "tempo": 144},
+    "end": {"emotion": "battle", "dynamic": "ff", "rit": false}
+  },
+  "tracks": [
+    {
+      "name": "Cellos", "instrument": "cello", "pan": 0.25, "volume": 0.8,
+      "parts": {
+        "intro": "E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2'",
+        "A": "E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | C2/e> C2' G2' C2' C3/e> C2' G2' E2' | D2/e> D2' A2' D2' D3/e> D2' A2' F#2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | A2/e> A2' E3' A2' A3/e> A2' E3' C3' | B2/e> B2' F#3' B2' B3/e> B2' F#3' D#3'",
+        "B": "C2/e> C2' G2' C2' C3/e> C2' G2' E2' | D2/e> D2' A2' D2' D3/e> D2' A2' F#2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | E2/e> E2' B2' E2' E3/e> E2' B2' G2' | C2/e> C2' G2' C2' C3/e> C2' G2' E2' | D2/e> D2' A2' D2' D3/e> D2' A2' F#2' | B2/e> B2' F#3' B2' B3/e> B2' F#3' D#3' | B2/e> B2' F#3' B2' B3/e> B2' F#3' D#3'",
+        "end": "E2/q^ E2/q^ E2/h^"
+      }
+    },
+    {
+      "name": "Violins", "instrument": "strings", "pan": -0.3, "volume": 0.45,
+      "parts": {
+        "intro": "r/w | r/w | !p !cresc [E4 B4]/w | [E4 C5]/h [F#4 D#5]/h",
+        "A": "!mp r/w | r/w | [E4 G4]/w | [F#4 A4]/w | r/w | r/w | [E4 A4]/w | !cresc [F#4 B4]/w",
+        "B": "(E5/s C5 G4 C5)x4 | (F#5/s D5 A4 D5)x4 | (E5/s B4 G4 B4)x4 | (E5/s B4 G4 B4)x4 | (E5/s C5 G4 C5)x4 | (F#5/s D5 A4 D5)x4 | (F#5/s D#5 B4 D#5)x4 | (F#5/s D#5 B4 D#5)x4",
+        "bridge": "!p [A3 C4 E4]/w | [G3 B3 E4]/w | [G3 C4 E4]/w | !cresc [F#3 B3 D#4]/w",
+        "end": "[E4 G4 B4 E5]/q^ [E4 G4 B4 E5]/q^ [E4 G4 B4 E5]/h^"
+      }
+    },
+    {
+      "name": "French Horns", "instrument": "french_horn", "pan": -0.2, "volume": 1.0,
+      "parts": {
+        "A": "E4/q.> G4/e F#4/e E4/e B3/q | E4/q.> G4/e A4/q B4/q | C5/q.> B4/e G4/h | A4/q.> G4/e F#4/h | E4/q.> G4/e F#4/e E4/e B3/q | E4/q. G4/e B4/q E5/q | C5/q.> B4/e A4/q C5/q | B4/h D#4/h>",
+        "B": {"copy": "Trumpets", "transpose": -12},
+        "bridge": "!mp A3/h C4/h | B3/h. G3/q | C4/h E4/h | !cresc D#4/w",
+        "end": "E4/q^ E4/q^ E4/h^"
+      }
+    },
+    {
+      "name": "Trombones", "instrument": "trombone", "pan": 0.2, "volume": 0.7,
+      "parts": {
+        "A": "r/w | r/w | C3/w> | D3/w> | r/w | r/w | A2/w> | B2/w>",
+        "B": "C3/h.> G2/q | D3/h.> A2/q | E3/h.> B2/q | E3/h> G3/h> | C3/h.> G2/q | D3/h.> A2/q | B2/w> | B2/h> B2/h>",
+        "end": "[E2 B2 E3]/q^ [E2 B2 E3]/q^ [E2 B2 E3]/h^"
+      }
+    },
+    {
+      "name": "Trumpets", "instrument": "trumpet", "pan": 0.1, "volume": 0.85,
+      "parts": {
+        "B": "E5/q. D5/e C5/q G4/q | F#5/q. E5/e D5/q A4/q | G5/q. F#5/e E5/q B4/q | E5/h. B4/q | E5/q. D5/e C5/q E5/q | F#5/q. G5/e A5/h> | !ff B5/h> A5/q F#5/q | D#5/h F#5/h>",
+        "end": "B4/q^ B4/q^ E5/h^"
+      }
+    },
+    {
+      "name": "Choir", "instrument": "choir", "volume": 0.5,
+      "parts": {
+        "B": "[E4 G4 C5]/w | [F#4 A4 D5]/w | [E4 G4 B4]/w | [E4 G4 B4]/w | [E4 G4 C5]/w | [F#4 A4 D5]/w | [D#4 F#4 B4]/w | [D#4 F#4 B4]/w",
+        "bridge": "!p [E4 A4 C5]/w | [E4 G4 B4]/w | [E4 G4 C5]/w | [D#4 F#4 B4]/w",
+        "end": "[E4 G4 B4]/q^ [E4 G4 B4]/q^ [E4 G4 B4]/h^"
+      }
+    },
+    {
+      "name": "Bass", "instrument": "bass", "pan": 0.0, "volume": 0.7,
+      "parts": {
+        "A": "(E2/e)x8 | (E2/e)x8 | (C2/e)x8 | (D2/e)x8 | (E2/e)x8 | (E2/e)x8 | (A1/e)x8 | (B1/e)x8",
+        "B": "(C2/e)x8 | (D2/e)x8 | (E2/e)x8 | (E2/e)x8 | (C2/e)x8 | (D2/e)x8 | (B1/e)x8 | (B1/e)x8",
+        "bridge": "A1/w | E2/w | C2/w | B1/w",
+        "end": "E2/q^ E2/q^ E2/h^"
+      }
+    },
+    {
+      "name": "Timpani", "instrument": "timpani", "pan": -0.1, "volume": 0.7,
+      "parts": {
+        "intro": "!p E2/q> r/q r/h | r/w | E2/q> r/q r/h | !cresc (B2/s)x16",
+        "bridge": "r/w | r/w | r/w | !p !cresc (B2/s)x16",
+        "end": "E2/q^ E2/q^ E2/h^"
+      }
+    },
+    {
+      "name": "Taiko", "instrument": "taiko", "pan": 0.0, "volume": 0.55,
+      "parts": {
+        "intro": "r/w | r/w | (D2/q> D2/e D2/e D2/q> r/q |)x2",
+        "A": "(D2/q> r/e D2/e D2/q> D2/e D2/e |)x8",
+        "B": "(D2/q> D2/e D2/e D2/q> D2/s D2/s D2/e |)x8",
+        "bridge": "D2/w> | r/w | D2/w> | r/w",
+        "end": "D2/q^ D2/q^ D2/h^"
+      }
+    },
+    {
+      "name": "Drums", "instrument": "drums", "volume": 0.6,
+      "parts": {
+        "A": "[kick crash]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare tom1]/s tom1 tom2 tom2 tom3 tom3 [kick ftom] ftom | [kick crash]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare tom1]/s tom1 tom2 tom2 tom3 tom3 [kick ftom] ftom",
+        "B": "[kick crash]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare tom1]/s tom1 tom2 tom2 tom3 tom3 [kick ftom] ftom | [kick crash]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare hat] hat hat [kick hat] | [kick hat]/e hat [kick hat] hat [snare tom1]/s tom1 tom2 tom2 tom3 tom3 [kick ftom] ftom",
+        "bridge": "crash/w | r/w | r/w | r/h !cresc (snare/s)x8",
+        "end": "[kick crash]/q^ [kick crash]/q^ [kick crash2]/h^"
+      }
+    }
+  ]
+}
