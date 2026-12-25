@@ -1,0 +1,165 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: '3.9' }
+          - { os: ubuntu-latest, python: '3.13' }
+          - { os: macos-latest, python: '3.13' }
+          - { os: windows-latest, python: '3.13' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install numpy
+      - run: python -m unittest -v
+
+  package:
+    name: Python package
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build wheel and source package
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Install and self-test the wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          venv/bin/maestro selftest
+          venv/bin/maestro check hero_theme
+      - name: Use the MCP server with the official SDK
+        run: |
+          npm install --silent --prefix "$RUNNER_TEMP/sdk" @modelcontextprotocol/sdk@1
+          node tests/mcp_client.mjs "$RUNNER_TEMP/sdk/node_modules" "$RUNNER_TEMP/venv/bin/maestro" mcp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maestro-Python
+          path: dist/*
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, arch: arm64 }
+          - { os: macos-15-intel, arch: x86_64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build the app and the disk image
+        run: |
+          python -m pip install numpy pyinstaller
+          bash scripts/make-dmg.sh
+          ls -l dist/Maestro-*-macOS-${{ matrix.arch }}.dmg
+      - name: Install from the disk image and self-test
+        run: |
+          npm install --silent --prefix "$RUNNER_TEMP/sdk" @modelcontextprotocol/sdk@1
+          bash scripts/test-dmg.sh dist/Maestro-*.dmg "$RUNNER_TEMP/sdk/node_modules"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maestro-macOS-${{ matrix.arch }}
+          path: dist/*.dmg
+
+  windows:
+    name: Windows installer
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build the programs
+        shell: pwsh
+        run: |
+          python -m pip install numpy pyinstaller
+          python scripts/make_icon.py build
+          python -m PyInstaller --noconfirm --log-level WARN packaging/maestro.spec
+          if ($LASTEXITCODE) { throw 'PyInstaller failed' }
+      - name: Build the installer and the portable zip
+        shell: pwsh
+        run: |
+          $version = python -c "import maestro; print(maestro.__version__)"
+          Compress-Archive -Path dist/Maestro -DestinationPath "dist/Maestro-$version-Windows-x64.zip"
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version=6.7.1 --no-progress -y }
+          if (-not (Test-Path $iscc)) { $iscc = (Get-Command iscc -ErrorAction Stop).Source }
+          & $iscc /Qp "/DVersion=$version" packaging\maestro.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+      - name: Install and self-test
+        shell: pwsh
+        run: |
+          npm install --silent --prefix "$env:RUNNER_TEMP/sdk" '@modelcontextprotocol/sdk@1'
+          ./scripts/test-windows.ps1 -Sdk "$env:RUNNER_TEMP/sdk/node_modules"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maestro-Windows
+          path: |
+            dist/*-setup.exe
+            dist/*.zip
+
+  release:
+    name: Release
+    needs: [package, macos, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check the version and write checksums
+        id: version
+        run: |
+          version="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' maestro/__init__.py)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "The tag is $GITHUB_REF_NAME but the version is $version"; exit 1; }
+          test -f "docs/release-notes/$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Maestro ${{ steps.version.outputs.version }}
+          body_path: docs/release-notes/${{ steps.version.outputs.version }}.md
+          files: dist/*

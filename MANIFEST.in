@@ -1,0 +1,5 @@
+include CHANGELOG.md CITATION.cff
+recursive-include tests *.py *.mjs
+recursive-include packaging *
+recursive-include scripts *
+include docs/README.zh-CN.md
