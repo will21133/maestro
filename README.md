@@ -244,6 +244,10 @@ PYTHON=.venv/bin/python bash scripts/make-dmg.sh  # Mac app (needs: pip install 
 
 Bug reports and example scores are welcome in [Issues](https://github.com/will21133/maestro/issues).
 
+## How it was made
+
+I am a student and wrote this with a lot of help from AI coding tools; the commit history shows it. The example scores were written by an AI as well: that is what the program is for.
+
 ## Licence
 
 [MIT](LICENSE). To cite Maestro, use [CITATION.cff](CITATION.cff).
