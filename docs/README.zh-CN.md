@@ -1,39 +1,12 @@
-<p align="center">
-  <img src="../maestro/app/static/icon.svg" width="88" height="88" alt="Maestro 图标">
-</p>
+# Maestro
 
-<h1 align="center">Maestro</h1>
+想给游戏配乐，但不会作曲，也没有预算请人：让 AI 助手写谱，Maestro 用真实乐器的采样把它演奏出来。免费，Mac 和 Windows 都能用。
 
-<p align="center">
-  <b>让 AI 助手给你的游戏写配乐，再像真人一样演奏出来。</b><br>
-  免费开源。Mac 和 Windows 应用、命令行、Python 包、MCP 服务器。
-</p>
+[**下载**](https://github.com/will21133/maestro/releases/latest) · [English](../README.md)
 
-<p align="center">
-  <a href="https://github.com/will21133/maestro/releases/latest">下载</a> ·
-  <a href="#试听">试听</a> ·
-  <a href="#接入-claudecursor-等-ai-助手mcp">AI / MCP</a> ·
-  <a href="#常见问题">常见问题</a> ·
-  <a href="../README.md">English</a>
-</p>
+![Maestro 界面：每件乐器在哪一段演奏、每段的情绪，以及渲染好的成品](images/app.jpg)
 
-![Maestro 应用界面](images/app.jpg)
-
-## 这是什么
-
-Maestro 把**文字乐谱变成可以直接用的游戏音乐**。Claude 这样的大模型用 JSON 写谱，Maestro 让虚拟乐队演奏，用真实乐器的采样发声，混音，然后导出：
-
-- 总**混音**和每件乐器的**分轨**（WAV）
-- 演奏版和原谱 **MIDI**
-- **五线谱**（MusicXML，MuseScore、Sibelius、Dorico 都能打开）
-
-大模型负责它擅长的：旋律、和声、曲式、配器。Maestro 负责它做不到的：时间、力度和声音。全部在自己的电脑上运行，结果可以改到每一个音。
-
-**适合谁：**需要原创音乐的独立开发者和小团队，做游戏的学生、Game Jam 队伍，以及想快速出小样、再拿分轨和 MIDI 去 DAW 里继续做的作曲者。
-
-## 试听
-
-五首都是自带的示例乐谱，只用免费的 GeneralUser GS 采样库（32 MB）渲染。
+先听再往下看。这几首是软件自带的，只用了免费的 32 MB 音色库：
 
 | 曲子 | 情绪 | 音频 | 乐谱 |
 |---|---|---|---|
@@ -42,6 +15,27 @@ Maestro 把**文字乐谱变成可以直接用的游戏音乐**。Claude 这样�
 | Iron Tide | 快速的战斗音乐 | [m4a](audio/iron_tide.m4a) | [JSON](../maestro/examples/iron_tide.json) |
 | The Drowned Library | 神秘的地下城 | [m4a](audio/drowned_library.m4a) | [JSON](../maestro/examples/drowned_library.json) |
 | Bamboo Rain | 平静，古筝、笛子和二胡 | [m4a](audio/bamboo_rain.m4a) | [JSON](../maestro/examples/bamboo_rain.json) |
+
+导出的有混音、每件乐器单独一轨（WAV）、MIDI 和五线谱（MusicXML）。嫌长笛吵，就去掉长笛；哪一小节不对，就改那一小节。这是它和“直接生成一段录音”的服务最大的区别。
+
+## 怎么用
+
+1. 告诉 Claude 这样的助手你要什么：“给像素风游戏的村庄写一首平静的主题，一分钟左右，用长笛和吉他。”它写好乐谱，并用 Maestro 检查。
+2. 打开乐谱，看到每件乐器在哪一段演奏，有错也会列出来。
+3. 改某一段的情绪或整首的速度，点**渲染**，然后听。**M** 是静音，**S** 是只听这一件。
+4. 把文件放进游戏，或者把 MIDI 拿到别的音乐软件里继续改。
+
+要用真实乐器的声音，先在**音色**页装一次 GeneralUser GS（32 MB）。不装的话，听到的是简单的内置合成器。
+
+## 先知道这些
+
+- 作曲质量取决于大模型和你的要求。Maestro 检查的是拍数和音域，不是品味。
+- 没有带歌词的演唱，也不能放录音轨。
+- 还不能自动做无缝循环：结尾会渐慢，混响会自然消失。
+- 音色不错，但比不上昂贵的专业采样库。可以换别的 SoundFont（`.sf2`）或单音 WAV 文件夹，或把 `performance.mid` 放进 DAW 用更好的音源。
+- 没有实现 SoundFont 的调制器和滤波包络，所以有的音色比 FluidSynth 里简单。
+
+想马上要一段带人声的成品，音频生成服务更合适；会用 DAW 的话，自己做控制得更细。Maestro 适合介于两者之间的人。
 
 ## 安装
 
@@ -71,119 +65,9 @@ pip install git+https://github.com/will21133/maestro
 maestro app
 ```
 
-## 快速上手
+## 配合 AI 助手
 
-1. 打开 Maestro，选一个示例，或打开 AI 助手写好的乐谱。
-2. 看一览表：哪件乐器在哪一段演奏。乐谱有问题会列在下面。
-3. 改某一段的情感、速度或随机种子，按**渲染**。
-4. 试听，用 **M** 和 **S** 让单件乐器静音或独奏。
-5. 下载 WAV、MIDI、MusicXML，或打开文件夹拿全部文件。
-
-不下载任何东西时用的是内置合成音色。想要真实乐器，在**音色**页面安装 GeneralUser GS（32 MB）。
-
-命令行也一样：
-
-```bash
-maestro fetch generaluser                         # 真实乐器，32 MB，只需一次
-maestro check my_theme.json                       # 检查小节拍数、音域、结构
-maestro render my_theme.json -o theme --takes 3   # 录三遍不同的演奏
-```
-
-## 接入 Claude、Cursor 等 AI 助手（MCP）
-
-Maestro 自带 [MCP](https://modelcontextprotocol.io) 服务器。助手会先读写谱指南，然后写谱、检查、改错、渲染。之后直接用大白话提要求就行：“B 段再悲伤一点”“前奏只留弦乐”。
-
-应用的**连接 AI** 页面里有针对你这次安装的现成配置，复制即可；`maestro connect` 会打印同样的内容。
-
-**Claude Code**（Python 包）
-
-```bash
-claude mcp add --scope user maestro -- maestro mcp
-```
-
-**Claude Code**（Mac 应用）
-
-```bash
-claude mcp add --scope user maestro -- /Applications/Maestro.app/Contents/MacOS/Maestro mcp
-```
-
-**Claude Desktop、Cursor 等**
-
-```json
-{
-  "mcpServers": {
-    "maestro": {
-      "command": "/Applications/Maestro.app/Contents/MacOS/Maestro",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-Windows 上的命令是 `C:\\Users\\<用户名>\\AppData\\Local\\Programs\\Maestro\\maestro-cli.exe`。
-
-然后可以这样说：*“给我的像素风游戏里的村庄写一首平静的主题曲，一分钟左右，用长笛和吉他。用 Maestro 检查乐谱并渲染。”*
-
-| 工具 | 作用 |
-|---|---|
-| `get_guide` | 写谱指南：格式、音符写法、乐器、情感、编曲建议 |
-| `get_example_score` | 一首完整的示例乐谱 |
-| `check_score` | 检查小节拍数、音域、结构，返回时长和一览 |
-| `render_score` | 演奏 + 混音，返回全部文件路径 |
-| `list_renders` | 以前的渲染和文件 |
-| `list_instruments`、`list_emotions` | 乐谱里能用的乐器和情感 |
-| `list_sample_sources`、`download_samples` | 免费采样库，下载前助手必须先问你 |
-
-## 乐谱格式
-
-```json
-{
-  "title": "Ashen Crown", "tempo": 92, "key": "D minor",
-  "form": ["intro", "A", "B", "outro"],
-  "sections": {
-    "intro": { "emotion": "mysterious", "dynamic": "pp" },
-    "B": { "emotion": "epic", "dynamic": "f" }
-  },
-  "tracks": [
-    { "name": "Horn", "instrument": "french_horn",
-      "parts": { "A": "D4/q. A4/e A4/h | Bb4/q A4/q G4/q F4/q" } }
-  ]
-}
-```
-
-完整规则见[写谱指南](../maestro/AI_GUIDE.zh-CN.md)，AI 助手读的就是同一份。
-
-## “像真人”具体做了什么
-
-- 全乐队共用一条会呼吸的速度曲线：乐句里推拉，句尾放松，段尾渐慢，延长记号停住
-- 每个乐手有自己的抢拍/拖拍习惯；弦乐、铜管起音比钢琴慢一点
-- 力度跟着力度记号、强拍、乐句弧线和旋律轮廓走
-- 钢琴、竖琴和弦自下而上微微琶音，最高音突出
-- 颤音、细微的音准偏差、倚音、军鼓的鬼音
-- 13 种情感预设，每段单独设置，可以微调
-- 随机细节由种子决定：种子和音色相同，演奏就相同；换个种子就是另一遍
-
-## 和其他方案比较
-
-| | Maestro | AI 音频生成 | DAW + 采样库 | 聊天机器人写 MIDI |
-|---|---|---|---|---|
-| 得到什么 | 混音、分轨、MIDI、五线谱 | 成品音频 | 什么都能做 | 死板对齐的音符 |
-| 改一个音、一件乐器 | 直接改乐谱 | 通常要重新生成 | 可以 | 要换别的软件 |
-| 真实度 | 采样乐器里不错，受采样库限制 | 往往很高，还有人声 | 最高，但要技术和时间 | 看播放器 |
-| 带歌词的人声 | 没有 | 很多都有 | 有 | 没有 |
-| 门槛 | 会描述就行 | 会描述就行 | 要练几个月 | 一些 |
-| 离线 | 可以（写谱的 AI 助手除外） | 大多不行 | 可以 | 部分 |
-| 价格 | 免费开源 | 常要订阅 | 免费到昂贵 | 免费 |
-
-一句话：想要带人声的成品录音，选音频生成；会用 DAW 又要完全掌控，选 DAW；想要能改、能拆成分轨、不用录音棚的音乐，选 Maestro。
-
-## 局限
-
-- 作曲质量取决于大模型和你的要求。Maestro 检查的是拍数和音域，不是品味。
-- 没有带歌词的演唱，也不能放录音轨。
-- 还不能自动做无缝循环：结尾会渐慢，混响会自然消失。
-- 音色不错，但比不上昂贵的专业采样库。可以换别的 SoundFont（`.sf2`）或单音 WAV 文件夹，或把 `performance.mid` 放进 DAW 用更好的音源。
-- 没有实现 SoundFont 的调制器和滤波包络，所以有的音色比 FluidSynth 里简单。
+Maestro 自带 MCP 服务器，助手可以自己写谱、检查、渲染。[怎么连接](ai-assistants.zh-CN.md)。不用 MCP 也行：把[写谱指南](../maestro/AI_GUIDE.zh-CN.md)发给任意大模型，让它写出 JSON，再粘贴到应用里。
 
 ## 常见问题
 
@@ -205,7 +89,38 @@ Windows 上的命令是 `C:\\Users\\<用户名>\\AppData\\Local\\Programs\\Maest
 
 **怎么切换语言？** 默认跟随系统。`MAESTRO_LANG=zh` 或 `MAESTRO_LANG=en` 可以指定，应用右上角也能切换。
 
-## 采样库和授权
+<details>
+<summary><b>乐谱长什么样，怎么演奏出来</b></summary>
+
+```json
+{
+  "title": "Ashen Crown", "tempo": 92, "key": "D minor",
+  "form": ["intro", "A", "B", "outro"],
+  "sections": {
+    "intro": { "emotion": "mysterious", "dynamic": "pp" },
+    "B": { "emotion": "epic", "dynamic": "f" }
+  },
+  "tracks": [
+    { "name": "Horn", "instrument": "french_horn",
+      "parts": { "A": "D4/q. A4/e A4/h | Bb4/q A4/q G4/q F4/q" } }
+  ]
+}
+```
+
+完整规则见[写谱指南](../maestro/AI_GUIDE.zh-CN.md)，AI 助手读的就是同一份。
+
+- 全乐队共用一条会呼吸的速度曲线：乐句里推拉，句尾放松，段尾渐慢，延长记号停住
+- 每个乐手有自己的抢拍/拖拍习惯；弦乐、铜管起音比钢琴慢一点
+- 力度跟着力度记号、强拍、乐句弧线和旋律轮廓走
+- 钢琴、竖琴和弦自下而上微微琶音，最高音突出
+- 颤音、细微的音准偏差、倚音、军鼓的鬼音
+- 13 种情感预设，每段单独设置，可以微调
+- 随机细节由种子决定：种子和音色相同，演奏就相同；换个种子就是另一遍
+
+</details>
+
+<details>
+<summary><b>音色库和许可</b></summary>
 
 采样库不包含在 Maestro 里，点一下或运行 `maestro fetch <名称>` 安装。
 
@@ -217,6 +132,12 @@ Windows 上的命令是 `C:\\Users\\<用户名>\\AppData\\Local\\Programs\\Maest
 | `vsco2` | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) | 约 1 GB | CC0 |
 | `sso` | [Sonatina Symphonic Orchestra](https://github.com/peastman/sso) | 约 500 MB | CC Sampling Plus 1.0 |
 
-## 授权
+</details>
+
+## 怎么做出来的
+
+我是学生，开发时大量借助了 AI 编程工具，提交记录里都看得到。示例乐谱也是 AI 写的，这个软件本来就是干这个的。
+
+## 许可证
 
 代码：[MIT](../LICENSE)。引用请用 [CITATION.cff](../CITATION.cff)。
