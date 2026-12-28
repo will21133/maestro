@@ -1,4 +1,4 @@
-# Maestro
+# Maestro: game music from a written score
 
 Music for your game when you cannot compose and have no budget for a composer. An AI assistant writes the notes, and Maestro plays them with samples of real instruments. Free, for Mac and Windows.
 

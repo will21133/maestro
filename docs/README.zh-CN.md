@@ -1,4 +1,4 @@
-# Maestro
+# Maestro：AI 写谱的游戏配乐工具
 
 想给游戏配乐，但不会作曲，也没有预算请人：让 AI 助手写谱，Maestro 用真实乐器的采样把它演奏出来。免费，Mac 和 Windows 都能用。
 
