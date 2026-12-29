@@ -1,5 +1,5 @@
 ; Inno Setup script for the Windows installer. Installs for the current user, without administrator rights.
-;   iscc /DVersion=0.2.0 packaging\maestro.iss
+;   iscc /DVersion=0.3.0 packaging\maestro.iss
 #ifndef Version
   #error Pass the version: /DVersion=x.y.z
 #endif

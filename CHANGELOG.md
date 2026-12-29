@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-29)
+
+### Added
+- **Seamless loops** for background music (`loop` in the app, the command line, MCP and the score): the end leads back to the start, the last notes ring over the first bar, no final ritardando, and loop points in the WAV files.
+- The app can check for a new version, when asked or once a day if switched on.
+
 ## 0.2.0 (2026-12-25)
 
 ### Added

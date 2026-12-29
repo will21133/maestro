@@ -73,7 +73,7 @@ Maestro has an MCP server, so the assistant can write, check and render by itsel
 
 **Can I use the music in a commercial game?** Maestro claims no rights to your music. Look at two other licences: that of the sample library you use (table below) and the terms of the AI service that wrote the score.
 
-**Does it need an internet connection?** Only to download a sample library, and for your AI assistant. Maestro itself sends nothing.
+**Does it need an internet connection?** Only to download a sample library, and for your AI assistant. Maestro itself sends nothing. If you ask it to check for a new version, it asks GitHub for the version number.
 
 **Do I need to know music theory?** No. You describe the scene and the assistant writes the score. If you do know it, you can write or correct the score yourself.
 
