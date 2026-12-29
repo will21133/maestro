@@ -8,7 +8,7 @@ const TEXT = {
     quitDone: "Maestro has stopped. You can close this page.",
     openFile: "Open score", paste: "Paste score", examples: "Examples", earlier: "Earlier renders",
     noRenders: "Nothing yet. Your renders appear here.", problems: "Problems in this score",
-    performance: "Performance", tempo: "Tempo (BPM)", seed: "Seed", newSeed: "New", takes: "Takes", loop: "Seamless loop", loopNote: "This render repeats without a gap.", reset: "Undo changes",
+    performance: "Performance", tempo: "Tempo (BPM)", seed: "Seed", newSeed: "New", takes: "Takes", updateAsk: "Check for a new version", updateAuto: "Check once a day", updateNone: "This is the newest version.", updateFailed: "No answer from GitHub. Try again later.", updateNew: "New version, open the download page:", loop: "Seamless loop", loopNote: "This render repeats without a gap.", reset: "Undo changes",
     render: "Render", rendering: "Rendering", cancel: "Cancel",
     seedNote: "The seed decides the small human differences. The same seed always gives the same performance.",
     download: "Download", dlWav: "Mix (WAV)", dlPerf: "Performance (MIDI)", dlMidi: "Score (MIDI)",
@@ -31,7 +31,7 @@ const TEXT = {
     quitDone: "Maestro 已停止，可以关闭这个页面。",
     openFile: "打开乐谱", paste: "粘贴乐谱", examples: "示例", earlier: "以前的渲染",
     noRenders: "还没有。渲染结果会出现在这里。", problems: "乐谱里的问题",
-    performance: "演奏", tempo: "速度（BPM）", seed: "随机种子", newSeed: "换一个", takes: "遍数", loop: "无缝循环", loopNote: "这一版可以首尾无缝循环。", reset: "撤销修改",
+    performance: "演奏", tempo: "速度（BPM）", seed: "随机种子", newSeed: "换一个", takes: "遍数", updateAsk: "检查新版本", updateAuto: "每天自动检查一次", updateNone: "已是最新版本。", updateFailed: "没有连上 GitHub，请稍后再试。", updateNew: "有新版本，打开下载页：", loop: "无缝循环", loopNote: "这一版可以首尾无缝循环。", reset: "撤销修改",
     render: "渲染", rendering: "正在渲染", cancel: "取消",
     seedNote: "随机种子决定细小的人为差别。相同的种子总是得到相同的演奏。",
     download: "下载", dlWav: "混音（WAV）", dlPerf: "演奏（MIDI）", dlMidi: "原谱（MIDI）",
@@ -307,6 +307,7 @@ function drawNote(message) {
 }
 
 function drawAll() {
+  drawUpdate();
   drawExamples();
   drawRenders().catch(() => {});
   drawScore();
@@ -650,7 +651,27 @@ function connectEvents() {
   });
 }
 
+let update = null;
+function drawUpdate(asked = false) {
+  if (!update) return;
+  $("version").textContent = `Maestro ${update.version}`;
+  $("update-new").hidden = !update.newer;
+  $("update-new").textContent = `${t("updateNew")} ${update.latest}`;
+  $("update-ask").hidden = update.newer;
+  $("update-note").textContent = asked && !update.newer ? t(update.failed ? "updateFailed" : "updateNone") : "";
+  if (asked || update.auto || update.newer) $("update-auto-row").hidden = false;
+  $("update-auto").checked = update.auto;
+}
+async function askUpdate(body) {
+  $("update-ask").disabled = $("update-auto").disabled = true;
+  try { update = await api("/api/update", body); drawUpdate(true); } catch (e) { $("update-note").textContent = t("updateFailed"); }
+  $("update-ask").disabled = $("update-auto").disabled = false;
+}
+
 async function start() {
+  $("update-ask").onclick = () => askUpdate({});
+  $("update-auto").onchange = (e) => askUpdate({ auto: e.target.checked });
+  api("/api/update").then((u) => { update = u; drawUpdate(); }).catch(() => {});
   drawTexts();
   view();
   connectEvents();

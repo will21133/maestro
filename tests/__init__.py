@@ -9,6 +9,7 @@ os.environ["MAESTRO_NO_BROWSER"] = "1"
 _home = tempfile.TemporaryDirectory(prefix="maestro-tests-")
 atexit.register(_home.cleanup)
 os.environ["MAESTRO_OUTPUT"] = os.path.join(_home.name, "output")
+os.environ["MAESTRO_UPDATES"] = os.path.join(_home.name, "updates.json")
 os.environ["MAESTRO_SAMPLES"] = os.path.join(_home.name, "samples")
 
 

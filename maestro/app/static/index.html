@@ -127,6 +127,14 @@
   <div class="code"><pre id="prompt"></pre><button type="button" id="copy-prompt" data-t="copy"></button></div>
 </main>
 
+<footer class="update muted small">
+  <span id="version"></span>
+  <a id="update-new" href="https://github.com/will21133/maestro/releases/latest" target="_blank" rel="noreferrer" hidden></a>
+  <button type="button" id="update-ask" class="quiet" data-t="updateAsk"></button>
+  <span id="update-note" role="status"></span>
+  <label id="update-auto-row" hidden><input type="checkbox" id="update-auto"> <span data-t="updateAuto"></span></label>
+</footer>
+
 <dialog id="paste-dialog">
   <form method="dialog">
     <h2 data-t="pasteTitle"></h2>

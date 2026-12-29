@@ -19,7 +19,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from .. import __version__, api, connect, emotion, i18n, sources
+from .. import __version__, api, connect, emotion, i18n, sources, updates
 from ..i18n import T
 from ..paths import data_dir, output_root, resource, samples_dir
 from .jobs import Busy, Jobs
@@ -315,6 +315,14 @@ def _install(app, body):
     return app.jobs.download(name).data()
 
 
+def _update(app, body):
+    return updates.get()
+
+
+def _update_ask(app, body):
+    return updates.set_auto(body["auto"]) if isinstance(body.get("auto"), bool) else updates.check()
+
+
 def _quit(app, body):
     app.quit()
     return {}
@@ -325,6 +333,7 @@ ROUTES = [
     ("POST", r"/api/check", _check), ("POST", r"/api/render", _render), ("GET", r"/api/jobs/([^/]+)", _job),
     ("POST", r"/api/jobs/([^/]+)/cancel", _cancel), ("GET", r"/api/renders", _renders),
     ("GET", r"/api/renders/([^/]+)", _one_render), ("POST", r"/api/open", _open),
+    ("GET", r"/api/update", _update), ("POST", r"/api/update", _update_ask),
     ("POST", r"/api/samples", _install), ("POST", r"/api/quit", _quit),
 ]
 
