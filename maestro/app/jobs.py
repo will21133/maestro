@@ -70,13 +70,13 @@ class Jobs:
         threading.Thread(target=run, daemon=True).start()
         return job
 
-    def render(self, score, seed, takes, stems):
+    def render(self, score, seed, takes, stems, loop=None):
         title = str(score.get("title") or "")[:200]
 
         def work(job):
             def progress(f):
                 job.progress = f
-            r = api.render(score, None, seed=seed, takes=takes, stems=stems, log=job.lines.append,
+            r = api.render(score, None, seed=seed, takes=takes, stems=stems, loop=loop, log=job.lines.append,
                            progress=progress, cancelled=job.cancel.is_set)
             return {"render": os.path.basename(r["output_dir"])}
         return self.start("render", title, work)

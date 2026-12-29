@@ -126,8 +126,9 @@ def stem_filenames(names):
 
 
 def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=print, seed=0,
-               progress=None, cancelled=None):
-    """Returns (stereo mix, info). With stems_dir, one WAV per track is written there."""
+               progress=None, cancelled=None, loop=False):
+    """Returns (stereo mix, info). With stems_dir, one WAV per track is written there.
+    With loop, the sound ends exactly where it begins again: what rings on after the end is heard at the start."""
     progress = progress or (lambda f: None)
     cancelled = cancelled or (lambda: False)
     rng = np.random.default_rng([seed, 99])
@@ -135,8 +136,11 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
     end_t = max([p.t + p.dur for ps in perf.values() for p in ps] + [tmap.time(score.total_beats)])
     rt = max(s.emotion["reverb_time"] for s in score.sections)
     N = int((end_t + PRE + rt + 1.0) * sr)
-    master = np.zeros((2, N), dtype=np.float32)
     ir = make_ir(rt, sr, rng)
+    round_n = int(round(float(tmap.time(score.total_beats)) * sr)) if loop else 0
+    if loop:
+        N = int((end_t + PRE + 1.0) * sr) + ir.shape[1]
+    master = np.zeros((2, round_n if loop else N), dtype=np.float32)
     # the reverb amount of each section, by time
     sec_times = np.array([tmap.time(s.start) for s in score.sections])
     sec_amount = [s.emotion["reverb"] for s in score.sections]
@@ -188,6 +192,8 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
                     raise Cancelled()
                 buf[c] = (buf[c] + _fftconv(wet[c], ir[c]) * 0.9) * (gains[c] * track.volume)
             del wet
+            if loop:
+                buf = _wrap(buf, int(PRE * sr), round_n)
             master += buf
             if stems_dir:            # the final level is known only after mastering
                 os.makedirs(stems_dir, exist_ok=True)
@@ -196,7 +202,7 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
             del buf
 
         log("  " + T("mastering", "母带处理"))
-        mix, gain = _master(master, sr)
+        mix, gain = _master(master, sr, loop)
         del master
         # All pieces come out equally loud. Quiet ones with high peaks stay below the target: no hard limiting.
         level = loudness(mix, sr)
@@ -204,7 +210,8 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
         mix *= trim
         gain = gain * trim
         level += 20 * float(np.log10(trim))
-        length = _trimmed_length(mix, sr)
+        length = round_n if loop else _trimmed_length(mix, sr)
+        finish = (lambda x: x) if loop else (lambda x: _fade(x, length, sr))
         if raw_stems:
             # Stems follow the gain of the bus compressor, so that together they sound like the mix.
             peak = 0.0
@@ -214,18 +221,30 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
             for i, (name, path) in enumerate(raw_stems.items()):
                 if cancelled():
                     raise Cancelled()
-                write_wav(os.path.join(stems_dir, files[name]), _fade(np.load(path) * gain, length, sr), sr)
+                write_wav(os.path.join(stems_dir, files[name]), finish(np.load(path) * gain), sr, loop)
                 os.remove(path)
                 progress(0.93 + 0.06 * (i + 1) / len(raw_stems))
     finally:
         for path in raw_stems.values():
             if os.path.exists(path):
                 os.remove(path)
-    mix = _fade(mix, length, sr)
+    mix = finish(mix)
     info = {"sound_sources": sources, "using_real_samples": real, "stem_files": files if stems_dir else {},
             "loudness_lufs": round(level, 1),
             "peak_dbfs": round(20 * np.log10(float(np.max(np.abs(mix))) + 1e-9), 1)}
     return mix, info
+
+
+def _wrap(x, start, n):
+    """Winds a recording around a circle of n samples. What comes before `start` is heard at the end of the round."""
+    out = np.zeros((x.shape[0], n), dtype=x.dtype)
+    pos = -start % n
+    i = 0
+    while i < x.shape[1]:
+        k = min(n - pos, x.shape[1] - i)
+        out[:, pos:pos + k] += x[:, i:i + k]
+        i, pos = i + k, 0
+    return out
 
 
 def _trimmed_length(x, sr):
@@ -240,20 +259,27 @@ def _fade(x, length, sr):
     return x
 
 
-def _master(x, sr):
+def _master(x, sr, loop=False):
     """Gentle bus compression (2:1 above a threshold), peak level and soft clipping. Returns (mix, gain curve)."""
     hop = 1024
     n = x.shape[1]
     frames = int(np.ceil(n / hop))
-    pad = np.pad(x, ((0, 0), (0, frames * hop - n)))
-    rms = np.sqrt(np.mean(pad.reshape(2, frames, hop) ** 2, axis=(0, 2)) + 1e-12)
+    if loop:        # frames that fit the round exactly, so that the gain joins up as well
+        edges = np.linspace(0, n, frames + 1).astype(int)
+        rms = np.sqrt(np.add.reduceat(np.mean(x ** 2, axis=0), edges[:-1]) / np.diff(edges) + 1e-12)
+    else:
+        pad = np.pad(x, ((0, 0), (0, frames * hop - n)))
+        rms = np.sqrt(np.mean(pad.reshape(2, frames, hop) ** 2, axis=(0, 2)) + 1e-12)
     ref = np.percentile(rms[rms > 1e-5], 95) if np.any(rms > 1e-5) else 1.0
     thr = ref * 0.5
     over = np.maximum(rms / thr, 1.0)
     gain = over ** (-0.5)
     k = 12
-    gain = np.convolve(np.pad(gain, (k, k), mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
-    g = np.interp(np.arange(n), np.arange(frames) * hop + hop / 2, gain).astype(np.float32)
+    gain = np.convolve(np.pad(gain, (k, k), mode="wrap" if loop else "edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
+    if loop:
+        g = np.interp(np.arange(n), (edges[:-1] + edges[1:]) / 2, gain, period=n).astype(np.float32)
+    else:
+        g = np.interp(np.arange(n), np.arange(frames) * hop + hop / 2, gain).astype(np.float32)
     y = x * g
     norm = 0.89 / (float(np.max(np.abs(y))) + 1e-9)
     y = np.tanh(y * norm * 1.05) / np.tanh(1.05)

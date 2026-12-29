@@ -31,7 +31,7 @@ For real instruments, open **Sounds** once and install GeneralUser GS (32 MB). W
 
 - The quality of the composition depends on the language model and on your instructions. Maestro checks bars and ranges, not taste.
 - No singing with words and no recorded audio tracks.
-- No automatic seamless loops yet: reverb and the final ritardando fade out at the end.
+- **Seamless loop** makes the whole piece repeat without a gap. An intro that plays only once has to be a piece of its own.
 - The sound is good but it is not a Hollywood library. You can use any other SoundFont (`.sf2`) or folder of single WAV notes, or load `performance.mid` into a DAW with better instruments.
 - SoundFont modulators and filter envelopes are not implemented, so some presets sound simpler than in FluidSynth.
 

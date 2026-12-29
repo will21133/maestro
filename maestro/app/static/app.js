@@ -8,7 +8,7 @@ const TEXT = {
     quitDone: "Maestro has stopped. You can close this page.",
     openFile: "Open score", paste: "Paste score", examples: "Examples", earlier: "Earlier renders",
     noRenders: "Nothing yet. Your renders appear here.", problems: "Problems in this score",
-    performance: "Performance", tempo: "Tempo (BPM)", seed: "Seed", newSeed: "New", takes: "Takes", reset: "Undo changes",
+    performance: "Performance", tempo: "Tempo (BPM)", seed: "Seed", newSeed: "New", takes: "Takes", loop: "Seamless loop", loopNote: "This render repeats without a gap.", reset: "Undo changes",
     render: "Render", rendering: "Rendering", cancel: "Cancel",
     seedNote: "The seed decides the small human differences. The same seed always gives the same performance.",
     download: "Download", dlWav: "Mix (WAV)", dlPerf: "Performance (MIDI)", dlMidi: "Score (MIDI)",
@@ -31,7 +31,7 @@ const TEXT = {
     quitDone: "Maestro 已停止，可以关闭这个页面。",
     openFile: "打开乐谱", paste: "粘贴乐谱", examples: "示例", earlier: "以前的渲染",
     noRenders: "还没有。渲染结果会出现在这里。", problems: "乐谱里的问题",
-    performance: "演奏", tempo: "速度（BPM）", seed: "随机种子", newSeed: "换一个", takes: "遍数", reset: "撤销修改",
+    performance: "演奏", tempo: "速度（BPM）", seed: "随机种子", newSeed: "换一个", takes: "遍数", loop: "无缝循环", loopNote: "这一版可以首尾无缝循环。", reset: "撤销修改",
     render: "渲染", rendering: "正在渲染", cancel: "取消",
     seedNote: "随机种子决定细小的人为差别。相同的种子总是得到相同的演奏。",
     download: "下载", dlWav: "混音（WAV）", dlPerf: "演奏（MIDI）", dlMidi: "原谱（MIDI）",
@@ -139,6 +139,7 @@ async function loadScore(score, source, result = null) {
   S.check = data.check;
   S.edits = { emotions: {}, tempo: null, seed: null };
   S.take = 0;
+  $("loop").checked = data.score.loop === true;
   setResult(result);
   show("job-error", "");
   drawAll();
@@ -299,6 +300,7 @@ function drawNote(message) {
   if (S.resultKey !== JSON.stringify(effective())) notes.push(t("changed"));
   if (message) notes.push(message);
   else notes.push(Object.keys(take.stems).length ? t("stemsHint") : t("noStemFiles"));
+  if (take.loop) notes.push(t("loopNote"));
   if (!take.using_real_samples) notes.push(t("synth"));
   else if (kinds.some((k) => /built-in synth|内置合成/.test(k))) notes.push(t("partSynth"));
   $("listen-note").textContent = notes.join(" ");
@@ -360,16 +362,22 @@ const player = {
     if (S.result) this.audio.src = fileUrl(S.result.render.takes[S.take].mix);
     else this.audio.removeAttribute("src");
   },
+  loops() { return !!(S.result && S.result.render.takes[S.take].loop); },
   length() { return S.result ? S.result.render.takes[S.take].audio_s : 0; },
   time() {
     if (!this.playing) return this.offset;
-    const now = this.stemMode ? this.offset + this.ctx.currentTime - this.startedAt : this.audio.currentTime;
+    let now = this.stemMode ? this.offset + this.ctx.currentTime - this.startedAt : this.audio.currentTime;
+    if (this.loops() && now > 0) now %= this.length();
     return Math.min(this.length(), Math.max(0, now));
   },
   audible(name) { return this.solo.size ? this.solo.has(name) : !this.mute.has(name); },
   async play() {
     if (this.playing || !S.result) return;
     if (this.offset >= this.length() - 0.05) this.offset = 0;
+    // An audio element leaves a gap when it repeats; decoded sound does not
+    if (this.loops() && !this.stems && Object.keys(S.result.render.takes[S.take].stems).length) await this.loadStems();
+    if (this.playing) return;
+    this.audio.loop = this.loops();
     if (this.stemMode) {
       await this.ctx.resume();
       this.startedAt = this.ctx.currentTime + 0.05;
@@ -377,6 +385,7 @@ const player = {
         s.node = this.ctx.createBufferSource();
         s.node.buffer = s.buffer;
         s.node.connect(s.gain);
+        s.node.loop = this.loops();
         s.node.start(this.startedAt, this.offset);
       }
       this.playing = true;
@@ -461,7 +470,7 @@ function drawTime() {
 
 function tick() {
   if (player.playing) {
-    if (player.time() >= player.length() - 0.02) { player.pause(); player.offset = player.length(); }
+    if (!player.loops() && player.time() >= player.length() - 0.02) { player.pause(); player.offset = player.length(); }
     drawTime();
   }
   requestAnimationFrame(tick);
@@ -623,7 +632,7 @@ function connectEvents() {
   $("render").onclick = guard(async () => {
     show("job-error", "");
     const score = effective();
-    const job = await api("/api/render", { score, seed: score.seed ?? S.check.seed, takes: Number($("takes").value) });
+    const job = await api("/api/render", { score, seed: score.seed ?? S.check.seed, takes: Number($("takes").value), loop: $("loop").checked });
     await followRender(job, S.source);
   });
   $("job-cancel").onclick = guard(async () => { $("job-cancel").disabled = true; await api(`/api/jobs/${S.job.id}/cancel`, {}); });

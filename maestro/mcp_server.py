@@ -84,6 +84,13 @@ def tools():
                  "随机种子，相同的种子得到相同的演奏。默认用乐谱里的 seed。")},
              "stems": {"type": "boolean", "default": True, "description": T(
                  "Also write one WAV per track.", "是否导出每个轨道的 WAV。")},
+             "loop": {"type": "boolean", "description": T(
+                 "For music that repeats, such as background music in a game: the end leads back to the start without "
+                 "a gap, a click or a lost reverb, there is no slowing down at the end, and the WAV files carry loop "
+                 "points. The score should end on a harmony that leads back to its first bar. Default: \"loop\" in the "
+                 "score, else false.",
+                 "用于会循环播放的音乐，例如游戏背景音乐：结尾无缝接回开头，没有空隙和爆音，混响不会断，结尾不渐慢，"
+                 "WAV 里带循环点。乐谱最后的和声应能自然接回第一小节。默认按乐谱里的 \"loop\"，否则为 false。")},
          }, ["score"]),
          "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}},
         {"name": "list_renders", "title": T("Earlier renders", "以前的渲染"),
@@ -177,7 +184,7 @@ def call_tool(name, args, progress=None, cancelled=None):
         return r
     if name == "render_score":
         r = api.render(args["score"], args.get("output_dir"), seed=args.get("seed"), takes=args.get("takes", 1),
-                       stems=args.get("stems", True), log=log, progress=progress, cancelled=cancelled)
+                       stems=args.get("stems", True), loop=args.get("loop"), log=log, progress=progress, cancelled=cancelled)
         if not r["using_real_samples"]:
             r["hint"] = T("Some tracks use the built-in synth. For real instruments, ask the user and then call "
                           "download_samples with name 'generaluser' (32 MB).",

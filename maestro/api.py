@@ -160,12 +160,15 @@ def _publish(work, out):
 
 
 def render(score, out_dir: str | None = None, seed: int | None = None, takes: int = 1, soundfont: str | None = None,
-           stems: bool = True, log=print, progress=None, cancelled=None) -> dict:
-    """Performs and mixes a score. The folder appears only when everything has been written."""
+           stems: bool = True, log=print, progress=None, cancelled=None, loop: bool | None = None) -> dict:
+    """Performs and mixes a score. The folder appears only when everything has been written.
+    With loop (default: what the score says), the piece can be repeated without a gap or a click."""
     progress = progress or (lambda f: None)
     sc = notation.load_score(score)
     if isinstance(takes, bool) or not isinstance(takes, int) or not 1 <= takes <= MAX_TAKES:
         raise RenderError(T(f"'takes' must be a whole number from 1 to {MAX_TAKES}", f"'takes' 必须是 1 到 {MAX_TAKES} 的整数"))
+    if loop is None:
+        loop = sc.raw.get("loop") is True
     if seed is None:
         seed = sc.seed
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2 ** 53:
@@ -176,7 +179,7 @@ def render(score, out_dir: str | None = None, seed: int | None = None, takes: in
         if not found:
             raise RenderError(T(f"SoundFont not found: {soundfont}", f"找不到 SoundFont：{soundfont}"))
         soundfont = found
-    seconds = perform.perform(sc, seed)[2]["duration_s"]
+    seconds = perform.perform(sc, seed, loop)[2]["duration_s"]
     if seconds > MAX_SECONDS:
         raise RenderError(_too_long(seconds))
     out = os.path.abspath(os.path.expanduser(out_dir)) if out_dir else default_output(sc.title)
@@ -194,7 +197,7 @@ def render(score, out_dir: str | None = None, seed: int | None = None, takes: in
         raise RenderError(T(f"cannot write to {parent}: {e.strerror}", f"无法写入 {parent}：{e.strerror}")) from None
     try:
         os.chmod(work, 0o755)
-        manifest = _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancelled)
+        manifest = _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancelled, loop)
         _publish(work, out)
     except BaseException:
         shutil.rmtree(work, ignore_errors=True)
@@ -215,7 +218,7 @@ def _remove_empty(folder):
             pass
 
 
-def _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancelled):
+def _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancelled, loop=False):
     _write_json(os.path.join(work, "score.json"), sc.raw)
     export.write_score_midi(sc, os.path.join(work, "score.mid"))
     export.write_musicxml(sc, os.path.join(work, "score.musicxml"))
@@ -228,11 +231,11 @@ def _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancell
         os.makedirs(folder, exist_ok=True)
         t0 = time.time()
         log(T(f"Take {i + 1} of {takes}, seed {seed + i}", f"第 {i + 1} 遍，共 {takes} 遍，随机种子 {seed + i}"))
-        tmap, perf, rep = perform.perform(sc, seed + i)
+        tmap, perf, rep = perform.perform(sc, seed + i, loop)
         mix, info = render_mix(sc, perf, tmap, stems_dir=os.path.join(folder, "stems") if stems else None,
-                               soundfont=soundfont, seed=seed + i, log=log, cancelled=cancelled,
+                               soundfont=soundfont, seed=seed + i, log=log, cancelled=cancelled, loop=loop,
                                progress=lambda f, i=i: progress((i + f) / takes))
-        write_wav(os.path.join(folder, "mix.wav"), mix, SR)
+        write_wav(os.path.join(folder, "mix.wav"), mix, SR, loop)
         export.write_performance_midi(sc, perf, os.path.join(folder, "performance.mid"))
         stem_files = info.pop("stem_files")
         rep.update(info, render_seconds=round(time.time() - t0, 1), engine=__version__)
@@ -242,9 +245,9 @@ def _render_into(sc, work, seed, takes, soundfont, stems, log, progress, cancell
             "seed": seed + i, "mix": sub + "mix.wav", "performance_midi": sub + "performance.mid",
             "report": sub + "report.json", "stems": {k: sub + "stems/" + v for k, v in stem_files.items()},
             "duration_s": rep["duration_s"], "audio_s": round(mix.shape[1] / SR, 3),
-            "loudness_lufs": rep["loudness_lufs"], "peak_dbfs": rep["peak_dbfs"],
+            "loop": bool(loop), "loudness_lufs": rep["loudness_lufs"], "peak_dbfs": rep["peak_dbfs"],
             "sound_sources": rep["sound_sources"], "using_real_samples": rep["using_real_samples"],
-            "bar_times": [round(PRE + float(tmap.time(b * bpb)), 3) for b in range(n_bars + 1)],
+            "bar_times": [round((0 if loop else PRE) + float(tmap.time(b * bpb)), 3) for b in range(n_bars + 1)],
         })
     manifest = {"maestro": __version__, "title": sc.title, "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 "score": "score.json", "musicxml": "score.musicxml", "score_midi": "score.mid", "takes": entries}
@@ -261,7 +264,7 @@ def _result(out, m, sc=None):
          "score_json": full(m["score"]), "score_musicxml": full(m["musicxml"]), "score_midi": full(m["score_midi"]),
          "using_real_samples": all(t["using_real_samples"] for t in m["takes"]),
          "takes": [{"seed": t["seed"], "mix_wav": full(t["mix"]), "performance_midi": full(t["performance_midi"]),
-                    "stems": {k: full(v) for k, v in t["stems"].items()}, "duration_s": t["duration_s"],
+                    "stems": {k: full(v) for k, v in t["stems"].items()}, "duration_s": t["duration_s"], "loop": t.get("loop", False),
                     "loudness_lufs": t["loudness_lufs"], "sound_sources": t["sound_sources"]} for t in m["takes"]]}
     if sc is not None:
         r["warnings"] = sc.warnings

@@ -260,7 +260,8 @@ def _render(app, body):
     result = api.check(raw)
     if result["fatal"]:
         raise HttpError(400, result["problems"][0])
-    return app.jobs.render(raw, body.get("seed"), body.get("takes", 1), bool(body.get("stems", True))).data()
+    return app.jobs.render(raw, body.get("seed"), body.get("takes", 1), bool(body.get("stems", True)),
+                           bool(body["loop"]) if "loop" in body else None).data()
 
 
 def _job(app, body, job_id):

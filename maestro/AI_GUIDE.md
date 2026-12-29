@@ -115,6 +115,10 @@ title-date-time/
 
 With several takes, the mix, stems and performance of each take are in `take1/`, `take2/`…
 
+## Music that repeats
+
+Background music in games usually repeats. Render it with `loop: true` (or put `"loop": true` in the score). The end then leads back to the start without a gap or a click, the reverb of the last notes is heard over the first bar, nothing slows down at the end, and the WAV files carry loop points. Write the last bar so that it wants to go on: end on the dominant or another harmony that leads to bar 1, not on a long final chord. Leave out an outro. Use the WAV files: MP3 and M4A add silence at both ends.
+
 ## Arranging advice
 
 - A common form for a game theme: a quiet intro (4 bars), theme A (8 bars), climax B (8 bars, melody an octave higher, with choir and percussion), a calm outro.

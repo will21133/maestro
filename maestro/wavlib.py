@@ -61,8 +61,9 @@ def _looks_float(data):
     return np.all(np.isfinite(a)) and np.max(np.abs(a)) <= 4.0
 
 
-def write_wav(path, x, sr):
-    """x: (channels, n) or (n,), -1..1. Writes 16-bit PCM."""
+def write_wav(path, x, sr, loop=False):
+    """x: (channels, n) or (n,), -1..1. Writes 16-bit PCM. With loop, the whole file is marked as a loop,
+    which game engines such as Godot read from the file."""
     x = np.atleast_2d(x)
     y = np.clip(x.T, -1, 1)
     pcm = (y * 32767).astype("<i2")
@@ -71,6 +72,14 @@ def write_wav(path, x, sr):
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(pcm.tobytes())
+    if loop:
+        smpl = struct.pack("<9I", 0, 0, int(1e9 / sr), 60, 0, 0, 0, 1, 0) + struct.pack("<6I", 0, 0, 0, x.shape[1] - 1, 0, 0)
+        with open(path, "r+b") as f:
+            f.seek(0, 2)
+            f.write(b"smpl" + struct.pack("<I", len(smpl)) + smpl)
+            size = f.tell()
+            f.seek(4)
+            f.write(struct.pack("<I", size - 8))
 
 
 DYN_TOK = {"ppp": 1, "pp": 2, "p": 3, "mp": 4, "mf": 5, "f": 6, "ff": 7, "fff": 8}

@@ -191,3 +191,63 @@ class Samples(unittest.TestCase):
         with self.assertRaises(sources.DownloadError):
             sources.fetch("generaluser", log=quiet)
         self.assertEqual(files(os.environ["MAESTRO_SAMPLES"]), [])
+
+
+class Loops(unittest.TestCase):
+    """A loop has to sound the same at its seam as anywhere else."""
+
+    setUp = Render.setUp
+    render = Render.render
+
+    def test_wrap_is_what_repeating_sounds_like(self):
+        rng = np.random.default_rng(1)
+        x = rng.normal(0, 1, (2, 1000))
+        for n, start in ((300, 40), (999, 0), (1000, 10), (1500, 700)):
+            rounds = 12
+            line = np.zeros((2, n * rounds + 2000))
+            for k in range(rounds):
+                line[:, k * n:k * n + 1000] += x
+            middle = line[:, start + 6 * n:start + 7 * n]
+            np.testing.assert_allclose(render._wrap(x, start, n), middle, atol=1e-9)
+
+    def test_no_gap_and_no_click(self):
+        r = self.render(score(loop=True))
+        take = r["takes"][0]
+        self.assertTrue(take["loop"])
+        mix, sr = read_wav(take["mix_wav"])
+        mix = np.atleast_2d(mix) if mix.shape[0] <= 2 else mix.T
+        n = mix.shape[1]
+        # exactly as long as the bars, to one sample
+        self.assertLess(abs(n - take["duration_s"] * sr), 0.011 * sr)
+        for path in [take["mix_wav"], *take["stems"].values()]:
+            x, _ = read_wav(path)
+            x = np.atleast_2d(x) if x.shape[0] <= 2 else x.T
+            self.assertEqual(x.shape[1], n)
+            # bend of the wave (second difference) at the seam against everywhere else
+            bend = np.abs(np.diff(np.concatenate([x[:, -4:], x, x[:, :4]], axis=1), n=2, axis=1)).max(axis=0)
+            seam = max(bend[:8].max(), bend[-8:].max())
+            self.assertLessEqual(seam, np.percentile(bend, 99.9) + 2e-3, path)
+        # the last notes ring over the beginning: no silence there, unlike in a normal render
+        start = np.sqrt(np.mean(mix[:, : sr // 100] ** 2))
+        plain, _ = read_wav(self.render(score(), "plain")["takes"][0]["mix_wav"])
+        plain = np.atleast_2d(plain) if plain.shape[0] <= 2 else plain.T
+        self.assertGreater(start, 10 * np.sqrt(np.mean(plain[:, : sr // 100] ** 2)))
+
+    def test_loop_points_in_the_file(self):
+        path = self.render(one_track("(C4/q D4 E4 G4 |)x2"), loop=True)["takes"][0]["mix_wav"]
+        data = Path(path).read_bytes()
+        self.assertEqual(int.from_bytes(data[4:8], "little"), len(data) - 8)
+        i = data.index(b"smpl", len(data) - 100)
+        self.assertEqual(int.from_bytes(data[i + 4:i + 8], "little"), len(data) - i - 8)
+        first, last = (int.from_bytes(data[i + 8 + 36 + k:i + 12 + 36 + k], "little") for k in (8, 12))
+        self.assertEqual((first, last), (0, read_wav(path)[0].size // 2 - 1))
+
+    def test_no_slowing_down_at_the_end(self):
+        sc = notation.load_score(one_track("(C4/q D4 E4 G4 |)x7 C4/h !rit D4/h*"))
+        plain, loop = (perform.perform(sc, loop=v)[0] for v in (False, True))
+        self.assertLess(plain.bpm[-30], 0.75 * np.median(plain.bpm))
+        self.assertGreater(loop.bpm[-30], 0.9 * np.median(loop.bpm))
+        sc = notation.load_score(score())
+        t = perform.perform(sc, loop=True)[0]
+        end = int(round(sc.total_beats * perform.GRID))
+        self.assertLess(abs(t.bpm[end - 1] - t.bpm[0]) / t.bpm[0], 0.12)

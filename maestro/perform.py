@@ -44,7 +44,7 @@ class PerfNote:
 
 
 class TempoMap:
-    def __init__(self, score, rng):
+    def __init__(self, score, rng, loop=False):
         n = int(np.ceil(score.total_beats * GRID)) + 2
         beats = np.arange(n) / GRID
         bpm = np.full(n, score.tempo)
@@ -54,8 +54,13 @@ class TempoMap:
         bpm[beats >= score.sections[-1].end] = bpm[min(n - 1, int(score.sections[-1].end * GRID) - 1)]
         # smooth change between sections (about 2 beats)
         k = 2 * GRID
-        pad = np.pad(bpm, (k, k), mode="edge")
-        bpm = np.convolve(pad, np.ones(k) / k, mode="same")[k:-k]
+        if loop:        # the end leads back to the beginning, also in tempo
+            m = int(round(score.total_beats * GRID))
+            around = np.convolve(np.pad(bpm[:m], (k, k), mode="wrap"), np.ones(k) / k, mode="same")[k:-k]
+            bpm = np.resize(around, n)
+        else:
+            pad = np.pad(bpm, (k, k), mode="edge")
+            bpm = np.convolve(pad, np.ones(k) / k, mode="same")[k:-k]
 
         factor = np.ones(n)
         bar = score.beats_per_bar
@@ -72,18 +77,22 @@ class TempoMap:
                 f = push * (1 + r * 0.045 * (np.sin(np.pi * u) - 0.4)) * (1 - r * 0.07 * _smooth(0.72, 1.0, u))
                 factor[m] *= f
                 p0 = p1
-            if s.rit:
+            if s.rit and not (loop and s is score.sections[-1]):
                 span = min(2 * bar, s.end - s.start)
                 m = (beats >= s.end - span) & (beats < s.end)
                 u = (beats[m] - (s.end - span)) / span
                 factor[m] *= 1 - (0.22 + 0.25 * r) * u ** 1.6
+        at_end = score.total_beats - 1e-6        # a loop has no ending: no slowing down, no last fermata
         for a, b in score.rit_marks:
+            if loop and b >= at_end:
+                continue
             m = (beats >= a) & (beats < b)
             u = (beats[m] - a) / max(b - a, 1e-6)
             factor[m] *= 1 - 0.3 * u ** 1.5
         fmask = np.zeros(n, dtype=bool)
         for b, d in score.fermatas:     # a fermata written in several parts counts once
-            fmask |= (beats >= b) & (beats < b + d)
+            if not (loop and b + d >= at_end):
+                fmask |= (beats >= b) & (beats < b + d)
         factor[fmask] *= 0.55
         factor = np.maximum(factor, 0.35)
         # very slow drift of the whole ensemble (an orchestra is not a metronome)
@@ -140,11 +149,11 @@ def _phrases(notes, bar):
     return out
 
 
-def perform(score, seed: int | None = None):
+def perform(score, seed: int | None = None, loop: bool = False):
     """Returns (tempo_map, {track name: [PerfNote]}, report). The same seed gives the same result."""
     seed = score.seed if seed is None else seed
     rng = np.random.default_rng(seed)
-    tmap = TempoMap(score, rng)
+    tmap = TempoMap(score, rng, loop)
     tonic, mode, _ = parse_key(score.key)
     scale = {(tonic + s) % 12 for s in SCALES[mode]}
     bar = score.beats_per_bar

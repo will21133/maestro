@@ -49,7 +49,7 @@ def cmd_render(args):
     score = _score_arg(args.score)
     stem = os.path.splitext(os.path.basename(args.score))[0]
     r = api.render(score, args.out or api.safe_name(stem) + "_out", seed=args.seed, takes=args.takes,
-                   soundfont=args.soundfont, stems=not args.no_stems, progress=_progress)
+                   soundfont=args.soundfont, stems=not args.no_stems, loop=args.loop or None, progress=_progress)
     for w in r["warnings"]:
         print(T("Warning: ", "注意：") + w)
     for t in r["takes"]:
@@ -113,6 +113,7 @@ def parser():
     p.add_argument("--seed", type=int, help=T("random seed", "随机种子"))
     p.add_argument("--takes", type=int, default=1, help=T("number of different performances", "录几遍（每遍随机性不同）"))
     p.add_argument("--soundfont", help=T("a .sf2 file or library name", "指定 .sf2 或采样库名"))
+    p.add_argument("--loop", action="store_true", help=T("for background music that repeats: the end leads back to the start without a gap", "用作循环的背景音乐：结尾无缝接回开头"))
     p.add_argument("--no-stems", action="store_true", help=T("do not write stems", "不导出分轨"))
     sub.add_parser("renders", help=T("list earlier renders in the output folder", "列出输出目录里以前的渲染"))
     sub.add_parser("examples", help=T("list the example scores", "列出示例乐谱"))
