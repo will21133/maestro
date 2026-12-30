@@ -97,6 +97,8 @@ class TempoMap:
         factor = np.maximum(factor, 0.35)
         # very slow drift of the whole ensemble (an orchestra is not a metronome)
         drift = _smooth_noise(rng, n, GRID * 8) * 0.012
+        if all(t.info.get("chip") for t in score.tracks):       # but a sound chip is
+            drift *= 0
         factor *= 1 + drift
         self.beats = beats
         self.bpm = bpm * factor
@@ -164,6 +166,9 @@ def perform(score, seed: int | None = None, loop: bool = False):
         fam = track.info["family"]
         lag = LAG_MS.get(fam, 0) / 1000.0
         jscale = JITTER_SCALE.get(fam, 1.0)
+        chip = bool(track.info.get("chip"))       # a sound chip is always exactly in time
+        if chip:
+            lag = jscale = 0.0
         n_grid = len(tmap.beats)
         player_drift = _smooth_noise(trng, n_grid, GRID * 4)   # this player's own rushing and dragging
         phr = _phrases(track.notes, bar)
@@ -177,7 +182,7 @@ def perform(score, seed: int | None = None, loop: bool = False):
             frac = beat % 1.0
             if e["swing"] > 0 and abs(frac - 0.5) < 1e-6:
                 beat += e["swing"] * 0.1667
-            drift_s = np.interp(beat, tmap.beats, player_drift) * e["drift_ms"] / 1000.0
+            drift_s = 0.0 if chip else np.interp(beat, tmap.beats, player_drift) * e["drift_ms"] / 1000.0
             t0 = tmap.time(beat) + lag * (1 - 0.6 * ("accent" in note.arts or "marcato" in note.arts)) \
                 + drift_s + trng.normal(0, e["jitter_ms"] * jscale / 1000.0)
             t_end = tmap.time(note.beat + note.dur)
@@ -253,7 +258,7 @@ def perform(score, seed: int | None = None, loop: bool = False):
                 ornaments += 1
 
         # ---- drums: random ghost notes
-        if track.is_drums:
+        if track.is_drums and not chip:
             for note in list(track.notes):
                 if 38 in [p.midi for p in note.pitches] and note.beat % 1.0 < 1e-6:
                     q = round((note.beat - 0.25) * 4)

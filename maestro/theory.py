@@ -164,6 +164,12 @@ INSTRUMENTS = {
     "pad": _i(89, "synth", "pad", "C1", "C8"),
     "synth_lead": _i(81, "synth", "lead", "C2", "C8"),
     "synth_bass": _i(38, "bass", "bass", "C1", "C5"),
+    # the sound chip of an old console; always built in, also when a sample library is installed
+    "chip_square": _i(80, "synth", "chip", "C2", "C8", chip=True, duty=0.5),
+    "chip_pulse": _i(80, "synth", "chip", "C2", "C8", chip=True, duty=0.25),
+    "chip_thin": _i(80, "synth", "chip", "C2", "C8", chip=True, duty=0.125),
+    "chip_triangle": _i(38, "synth", "chip", "C1", "C7", chip=True, duty=0),
+    "chip_drums": _i(0, "drums", "chip_drums", "B0", "C7", bank=128, chip=True),
 }
 
 # Chinese names are accepted as well
@@ -175,6 +181,7 @@ ALIASES = {
     "太鼓": "taiko", "鼓": "drums", "架子鼓": "drums", "吉他": "guitar", "贝斯": "bass",
     "古筝": "guzheng", "琵琶": "pipa", "二胡": "erhu", "笛子": "dizi", "尺八": "shakuhachi",
     "钟琴": "glockenspiel", "钢片琴": "celesta", "八音盒": "music_box", "管风琴": "organ",
+    "方波": "chip_square", "脉冲波": "chip_pulse", "三角波": "chip_triangle", "8位鼓": "chip_drums",
     "铜管": "brass", "拨弦": "pizzicato", "铺底": "pad",
 }
 

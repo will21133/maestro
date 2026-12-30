@@ -6,7 +6,7 @@
 
 ![Maestro 界面：每件乐器在哪一段演奏、每段的情绪，以及渲染好的成品](images/app.jpg)
 
-先听再往下看。这几首是软件自带的，只用了免费的 32 MB 音色库：
+先听再往下看。这几首是软件自带的。管弦乐那几首只用了免费的 32 MB 音色库，8-bit 的两首连音色库都不用装：
 
 | 曲子 | 情绪 | 音频 | 乐谱 |
 |---|---|---|---|
@@ -15,6 +15,8 @@
 | Iron Tide | 快速的战斗音乐 | [m4a](audio/iron_tide.m4a) | [JSON](../maestro/examples/iron_tide.json) |
 | The Drowned Library | 神秘的地下城 | [m4a](audio/drowned_library.m4a) | [JSON](../maestro/examples/drowned_library.json) |
 | Bamboo Rain | 平静，古筝、笛子和二胡 | [m4a](audio/bamboo_rain.m4a) | [JSON](../maestro/examples/bamboo_rain.json) |
+| Pocket Meadow | 轻快的 8-bit 平台跳跃，可循环 | [m4a](audio/pocket_meadow.m4a) | [JSON](../maestro/examples/pocket_meadow.json) |
+| Last Continue | 8-bit 头目战，可循环 | [m4a](audio/last_continue.m4a) | [JSON](../maestro/examples/last_continue.json) |
 
 导出的有混音、每件乐器单独一轨（WAV）、MIDI 和五线谱（MusicXML）。嫌长笛吵，就去掉长笛；哪一小节不对，就改那一小节。这是它和“直接生成一段录音”的服务最大的区别。
 
@@ -25,7 +27,7 @@
 3. 改某一段的情绪或整首的速度，点**渲染**，然后听。**M** 是静音，**S** 是只听这一件。
 4. 把文件放进游戏，或者把 MIDI 拿到别的音乐软件里继续改。
 
-要用真实乐器的声音，先在**音色**页装一次 GeneralUser GS（32 MB）。不装的话，听到的是简单的内置合成器。
+要用真实乐器的声音，先在**音色**页装一次 GeneralUser GS（32 MB）。不装的话，听到的是简单的内置合成器。8-bit 音色一直是内置的。
 
 ## 先知道这些
 

@@ -28,5 +28,17 @@
     "title": "Ashen Crown — Main Theme",
     "en": "An orchestral main theme that grows from a quiet intro to a full climax. 11 instruments.",
     "zh": "管弦乐主题曲，从安静的前奏推进到高潮。11 件乐器。"
+  },
+  {
+    "id": "pocket_meadow",
+    "title": "Pocket Meadow",
+    "en": "A cheerful 8-bit tune for a platformer. Four chip voices, repeats without a gap.",
+    "zh": "轻快的 8-bit 曲子，适合平台跳跃。四个芯片声部，可以无缝循环。"
+  },
+  {
+    "id": "last_continue",
+    "title": "Last Continue",
+    "en": "Fast 8-bit music for a boss fight. Four chip voices, repeats without a gap.",
+    "zh": "快速的 8-bit 头目战音乐。四个芯片声部，可以无缝循环。"
   }
 ]

@@ -54,7 +54,8 @@ class Backend:
             self.desc = T(f"WAV samples {self.inst.name} ({len(self.inst.samples)} files)",
                           f"WAV 采样 {self.inst.name}（{len(self.inst.samples)} 个文件）")
             return
-        sf_path = track.soundfont or default_sf
+        # The sounds of an old console are not in a sample library, unless the score names one
+        sf_path = track.soundfont or (None if track.info.get("chip") else default_sf)
         if sf_path and track.soundfont != "none":
             try:
                 sf = SoundFont.open(sf_path)
@@ -155,7 +156,7 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
             be = Backend(track, default_sf, sr)
             trng = np.random.default_rng([seed, ti, 101])
             sources[track.name] = be.desc
-            real = real or be.kind != "synth"
+            real = real or be.kind != "synth" or bool(track.info.get("chip"))
             log(f"  {track.name:<16} {len(notes):>4} " + T("notes", "个音") + f"  {be.desc}")
             buf = np.zeros((2, N), dtype=np.float32)
             wet = np.zeros((2, N), dtype=np.float32)
@@ -180,7 +181,7 @@ def render_mix(score, perf, tmap, stems_dir=None, sr=SR, soundfont=None, log=pri
                     amt = track.reverb
                 else:
                     amt = sec_amount[max(0, int(np.searchsorted(sec_times, pn.t, "right")) - 1)]
-                    amt *= REVERB_FAMILY.get(fam, 1.0)
+                    amt *= 0.2 if track.info.get("chip") else REVERB_FAMILY.get(fam, 1.0)
                 wet[:, i0:i1] += seg * amt
                 done += 1
                 progress(0.92 * done / total)

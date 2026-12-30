@@ -310,10 +310,87 @@ def render(model, pn, sr, info, rng):
     if model == "drums":
         return _drum(pn.pitch, amp, b, sr, rng)
 
+    if model == "chip":
+        return _chip(f, pn, amp, sr, float(info["duty"]))
+
+    if model == "chip_drums":
+        return _chip_drum(pn.pitch, amp, sr, rng)
+
     # unknown model: plain sine
     n = int((pn.dur + 0.1) * sr)
     cyc, t = _phase(f, n, sr, pn, rng)
     return (np.sin(2 * np.pi * cyc) * _adsr(t, pn.dur, 0.01, 1, 1, 0.1) * amp * 0.3).astype(np.float32)
+
+
+FRAME = 60          # an old console changes the volume of a note 60 times a second, in 15 steps
+
+
+def _steps(env, t):
+    """The envelope as such a chip can play it. The edges are softened a little, against clicks."""
+    held = env[np.minimum((np.floor(t * FRAME) / FRAME * (len(t) / (t[-1] + 1e-9))).astype(np.int64), len(t) - 1)]
+    held = np.round(held * 15) / 15
+    k = 32
+    return np.convolve(np.concatenate([np.zeros(k - 1), held]), np.ones(k) / k, "valid")
+
+
+def _pulse(cyc, step, duty):
+    """A pulse wave whose edges are rounded over two samples (PolyBLEP), so that high notes do not whistle."""
+    def blep(p):
+        up, down = p < step, p > 1 - step
+        x, y = p / step, (p - 1) / step
+        return np.where(up, x + x - x * x - 1, np.where(down, y * y + y + y + 1, 0))
+    p = cyc % 1.0
+    y = np.where(p < duty, 1.0, -1.0) + blep(p) - blep((p - duty) % 1.0)
+    return y - (2 * duty - 1)
+
+
+def _chip(f, pn, amp, sr, duty):
+    rel = 0.03
+    n = int((pn.dur + rel + 0.01) * sr)
+    t = np.arange(n) / sr
+    cents = pn.vibrato * 1.6 * np.clip((t - 0.18) / 0.1, 0, 1) * np.sin(2 * np.pi * 6 * t)
+    inst = f * 2 ** (cents / 1200) / sr
+    cyc = np.cumsum(inst)
+    if duty:
+        env = np.where(t < pn.dur, 0.62 + 0.38 * np.exp(-t / 0.09), 0)
+        y = _pulse(cyc, inst, duty) * _steps(env, t) * 0.17
+    else:                # the triangle has 16 levels and no volume control: loud or silent
+        p = cyc % 1.0
+        y = np.round((4 * np.abs(p - 0.5) - 1) * 7.5 + 0.5) / 7.5 - 0.5 / 7.5
+        y = lowpass(y.astype(np.float32), 12000, sr) * _steps(np.where(t < pn.dur, 1.0, 0), t) * 0.3
+    return (y * amp).astype(np.float32)
+
+
+def _chip_drum(key, amp, sr, rng):
+    """Drums of a noise channel, with a short falling tone below for the drums that need weight."""
+    def noise(n, rate):
+        # one random level is held for several samples: that gives the noise its pitch
+        held = rng.choice([-1.0, 1.0], int(n * rate / sr) + 2)
+        return held[(np.arange(n) * rate / sr).astype(np.int64)]
+
+    def drop(n, hi, lo, fall):
+        t = np.arange(n) / sr
+        return 2 * np.abs(2 * (np.cumsum(lo + (hi - lo) * np.exp(-t / fall)) / sr % 1.0) - 1) - 1
+
+    #         seconds, noise rate, noise decay, noise level, tone (from, to, fall, decay, level)
+    kinds = {"kick": (0.22, 2200, 0.012, 0.5, (260, 45, 0.028, 0.09, 1.3)),
+             "snare": (0.24, 9000, 0.065, 0.75, (330, 160, 0.02, 0.04, 0.6)),
+             "hat": (0.07, 22000, 0.014, 0.34, None), "ohat": (0.26, 20000, 0.08, 0.34, None),
+             "crash": (0.9, 14000, 0.28, 0.5, None), "tom": (0.26, 3000, 0.01, 0.3, (0, 0, 0.06, 0.1, 1.0))}
+    kind = ("kick" if key in (35, 36) else "snare" if key in (37, 38, 39, 40) else "ohat" if key == 46 else
+            "crash" if key in (49, 52, 55, 57) else "tom" if key in (41, 43, 45, 47, 48, 50) else "hat")
+    length, rate, decay, level, tone = kinds[kind]
+    n = int(length * sr)
+    t = np.arange(n) / sr
+    y = noise(n, rate) * _steps(np.exp(-t / decay), t) * level
+    if tone:
+        hi, lo, fall, ring, loud = tone
+        if kind == "tom":
+            lo = {41: 70, 43: 85, 45: 105, 47: 125, 48: 150, 50: 180}[key]
+            hi = lo * 2.2
+        y = y + drop(n, hi, lo, fall) * _steps(np.exp(-t / ring), t) * loud
+    y[-64:] *= np.linspace(1, 0, 64)
+    return (y * amp * 0.4).astype(np.float32)
 
 
 def _drum(key, amp, b, sr, rng):

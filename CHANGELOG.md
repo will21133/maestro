@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **8-bit sounds** for pixel games: `chip_square`, `chip_pulse`, `chip_thin`, `chip_triangle` and `chip_drums`. They are built in, play exactly in time and need no sample library.
+- Two example scores that loop: Pocket Meadow and Last Continue.
+
 ## 0.3.0 (2026-12-29)
 
 ### Added

@@ -6,7 +6,7 @@ Music for your game when you cannot compose and have no budget for a composer. A
 
 ![The Maestro app with an orchestral theme: instruments by section, the mood of every section, and the finished render](docs/images/app.jpg)
 
-Listen before you read on. These come with the program and were made with the free 32 MB sound library, nothing else:
+Listen before you read on. These come with the program. The orchestral ones were made with the free 32 MB sound library; the 8-bit ones need no library at all:
 
 | Piece | Mood | Audio | Score |
 |---|---|---|---|
@@ -15,6 +15,8 @@ Listen before you read on. These come with the program and were made with the fr
 | Iron Tide | Fast battle music | [m4a](docs/audio/iron_tide.m4a) | [JSON](maestro/examples/iron_tide.json) |
 | The Drowned Library | Mysterious dungeon | [m4a](docs/audio/drowned_library.m4a) | [JSON](maestro/examples/drowned_library.json) |
 | Bamboo Rain | Calm, with guzheng, dizi and erhu | [m4a](docs/audio/bamboo_rain.m4a) | [JSON](maestro/examples/bamboo_rain.json) |
+| Pocket Meadow | Cheerful 8-bit tune for a platformer, loops | [m4a](docs/audio/pocket_meadow.m4a) | [JSON](maestro/examples/pocket_meadow.json) |
+| Last Continue | 8-bit boss fight, loops | [m4a](docs/audio/last_continue.m4a) | [JSON](maestro/examples/last_continue.json) |
 
 You get the mix, one file per instrument (WAV), MIDI and sheet music (MusicXML). If the flute annoys you, take out the flute. If one bar is wrong, change one bar. That is the difference from services that generate a finished recording.
 
@@ -25,7 +27,7 @@ You get the mix, one file per instrument (WAV), MIDI and sheet music (MusicXML).
 3. Change the mood of a section or the tempo, press **Render**, and listen. **M** and **S** mute an instrument or play it alone.
 4. Take the files into your game, or the MIDI into another music program.
 
-For real instruments, open **Sounds** once and install GeneralUser GS (32 MB). Without it you hear a simple built-in synthesiser.
+For real instruments, open **Sounds** once and install GeneralUser GS (32 MB). Without it you hear a simple built-in synthesiser. The 8-bit sounds are always built in.
 
 ## What to expect
 

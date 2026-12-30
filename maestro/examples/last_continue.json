@@ -1,0 +1,79 @@
+{
+ "title": "Last Continue",
+ "tempo": 164,
+ "time_signature": "4/4",
+ "key": "A minor",
+ "seed": 13,
+ "loop": true,
+ "emotion": {
+  "preset": "battle",
+  "rubato": 0,
+  "ornament": 0,
+  "jitter_ms": 0,
+  "drift_ms": 0
+ },
+ "form": [
+  "A",
+  "B",
+  "C",
+  "B"
+ ],
+ "sections": {
+  "A": {
+   "dynamic": "mf",
+   "rit": false
+  },
+  "B": {
+   "dynamic": "f",
+   "rit": false
+  },
+  "C": {
+   "dynamic": "mf",
+   "rit": false
+  }
+ },
+ "tracks": [
+  {
+   "name": "Lead",
+   "instrument": "chip_pulse",
+   "volume": 0.85,
+   "pan": -0.12,
+   "parts": {
+    "A": "A4/e' A4' C5 A4 E5/q D5/e C5 | C5/e B4 A4 B4 C5/q A4 | A4/e' A4' C5 F5 E5/q D5/e C5 | D5/e E5 D5 B4 G4/h | A5/q. G5/e E5/q C5 | D5/e E5 G5 E5 A5/h | F5/e E5 D5 C5 A4/q C5 | B4/e C5 D5 E5 G#5/q B5",
+    "B": "C6/h A5/q F5 | D6/h B5/q G5 | B5/q. A5/e G5/q E5 | A5/h E5/q A5 | C6/q. D6/e C6/q A5 | B5/q. C6/e D6/q B5 | E6/h D6/e C6 B5/q | (G#5/e B5 E6 B5)x2",
+    "C": "(D5/s F5 A5 F5)x4 | (C5/s E5 A5 E5)x4 | (E5/s G#5 B5 G#5)x4 | (C5/s E5 A5 E5)x4 | (D5/s F5 A5 F5)x4 | (C5/s E5 A5 E5)x4 | (C5/s F5 A5 F5)x4 | E5/s F5 G#5 A5 B5 A5 G#5 F5 E5 F5 G#5 A5 B5 C6 D6 B5"
+   }
+  },
+  {
+   "name": "Second",
+   "instrument": "chip_thin",
+   "volume": 0.5,
+   "pan": 0.35,
+   "parts": {
+    "A": "(A4/s C5 E5 A5)x4 | (A4/s C5 E5 A5)x4 | (A4/s C5 F5 A5)x4 | (B4/s D5 G5 B5)x4 | (A4/s C5 E5 A5)x4 | (A4/s C5 E5 A5)x4 | (A4/s C5 F5 A5)x4 | (B4/s E5 G#5 B5)x4",
+    "B": "A5/h F5/q C5 | B5/h G5/q D5 | G5/q. F5/e E5/q B4 | E5/h C5/q E5 | A5/q. B5/e A5/q F5 | G5/q. A5/e B5/q G5 | B5/h B5/e A5 G#5/q | (E5/e G#5 B5 G#5)x2",
+    "C": "D5/h. F5/q | E5/h. C5/q | B4/h G#4 | A4/w | F5/h. A5/q | E5/h C5 | A5/h F5 | G#5/h B5"
+   }
+  },
+  {
+   "name": "Bass",
+   "instrument": "chip_triangle",
+   "volume": 0.95,
+   "parts": {
+    "A": "A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | F2/e F2/s F2 F3/e F2 F2 F2/s F2 F3/e F2 | G2/e G2/s G2 G3/e G2 G2 G2/s G2 G3/e G2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | F2/e F2/s F2 F3/e F2 F2 F2/s F2 F3/e F2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2",
+    "B": "F2/e F2/s F2 F3/e F2 F2 F2/s F2 F3/e F2 | G2/e G2/s G2 G3/e G2 G2 G2/s G2 G3/e G2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | F2/e F2/s F2 F3/e F2 F2 F2/s F2 F3/e F2 | G2/e G2/s G2 G3/e G2 G2 G2/s G2 G3/e G2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2",
+    "C": "D2/e D2/s D2 D3/e D2 D2 D2/s D2 D3/e D2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | D2/e D2/s D2 D3/e D2 D2 D2/s D2 D3/e D2 | A2/e A2/s A2 A3/e A2 A2 A2/s A2 A3/e A2 | F2/e F2/s F2 F3/e F2 F2 F2/s F2 F3/e F2 | E2/e E2/s E2 E3/e E2 E2 E2/s E2 E3/e E2"
+   }
+  },
+  {
+   "name": "Drums",
+   "instrument": "chip_drums",
+   "volume": 0.75,
+   "parts": {
+    "A": "[kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat snare snare tom1 tom1 tom2 tom3 [snare crash]/e",
+    "B": "[kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat snare snare tom1 tom1 tom2 tom3 [snare crash]/e",
+    "C": "[kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat snare snare tom1 tom1 tom2 tom3 [snare crash]/e | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat [kick hat] hat [kick hat] hat [snare hat] hat hat hat | [kick hat]/s hat [kick hat] hat [snare hat] hat [kick hat] hat snare snare tom1 tom1 tom2 tom3 [snare crash]/e"
+   }
+  }
+ ]
+}

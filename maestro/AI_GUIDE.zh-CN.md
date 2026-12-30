@@ -88,6 +88,8 @@
 `piano harp strings violin viola cello contrabass pizzicato tremolo_strings choir voice_oohs french_horn trumpet trombone tuba brass flute piccolo oboe clarinet bassoon timpani taiko drums celesta glockenspiel music_box guitar bass pad synth_lead`
 民族乐器：`guzheng pipa erhu dizi shakuhachi koto`。也认中文名（钢琴、二胡、古筝…）。
 
+8-bit、像素游戏：`chip_square chip_pulse chip_thin chip_triangle chip_drums`。这几个是内置的，不需要音色库。按老游戏机的写法来：一个旋律（`chip_square` 或 `chip_pulse`），一个用快速分解和弦的第二声部，例如 `(C4/s E4 G4 C5)x4`，`chip_triangle` 当低音，再加 `chip_drums`；每个声部一次只响一个音，不写和弦。情感里写 `"rubato": 0`，段落里写 `"rit": false`，整首写 `"loop": true`。参考示例 `pocket_meadow` 和 `last_continue`。
+
 ## 情感（让演奏像真人）
 
 预设：

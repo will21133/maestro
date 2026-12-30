@@ -88,6 +88,8 @@ The most useful ones (all of them, with ranges: `list_instruments` or `maestro i
 `piano harp strings violin viola cello contrabass pizzicato tremolo_strings choir voice_oohs french_horn trumpet trombone tuba brass flute piccolo oboe clarinet bassoon timpani taiko drums celesta glockenspiel music_box guitar bass pad synth_lead`
 East Asian: `guzheng pipa erhu dizi shakuhachi koto`. Chinese names are accepted too.
 
+8-bit and pixel games: `chip_square chip_pulse chip_thin chip_triangle chip_drums`. They are built in and need no sample library. Write as for an old console: one melody (`chip_square` or `chip_pulse`), one second voice with fast broken chords, e.g. `(C4/s E4 G4 C5)x4`, `chip_triangle` as the bass and `chip_drums`; one note at a time in each voice, no chords. Set `"rubato": 0` in the emotion and `"rit": false` in the sections, and `"loop": true` for the piece. See the examples `pocket_meadow` and `last_continue`.
+
 ## Emotion: what makes it sound human
 
 Presets: `neutral heroic epic battle sad romantic calm mysterious tense dark joyful playful nostalgic`
