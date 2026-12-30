@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-30)
 
 ### Added
 - **8-bit sounds** for pixel games: `chip_square`, `chip_pulse`, `chip_thin`, `chip_triangle` and `chip_drums`. They are built in, play exactly in time and need no sample library.
